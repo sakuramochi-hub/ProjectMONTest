@@ -833,9 +833,9 @@ function drawGame() {
         state.ctx.fillStyle = 'white';
         state.ctx.textAlign = 'center';
         state.ctx.font = 'bold 46px sans-serif';
-        state.ctx.fillText('STAGE CLEAR!', GAME_W / 2, GAME_H / 2 - 10);
+        state.ctx.fillText(state.gameCampaignComplete ? 'ALL CLEAR!' : 'STAGE CLEAR!', GAME_W / 2, GAME_H / 2 - 10);
         state.ctx.font = '20px sans-serif';
-        state.ctx.fillText('憑依の力で遺跡を突破した！', GAME_W / 2, GAME_H / 2 + 30);
+        state.ctx.fillText(state.gameCampaignComplete ? 'すべてのステージをクリアしました！' : '憑依の力で遺跡を突破した！', GAME_W / 2, GAME_H / 2 + 30);
         state.ctx.textAlign = 'left';
     }
 }

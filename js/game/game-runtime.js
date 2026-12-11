@@ -1,4 +1,6 @@
 import { buildRuntimeStage } from './stage-builder.js';
+import { cloneStageDocument } from '../core/stage-document.js';
+import { advanceCampaign } from '../core/stage-campaign.js';
 import { createGamePhysics } from './game-physics.js';
 import { createGameCombat } from './game-combat.js';
 import { createGameSimulation } from './game-simulation.js';
@@ -6,14 +8,23 @@ import { createGameRenderer } from './game-renderer.js';
 
 /** Test-play lifecycle, canvas sizing, animation scheduling and input wiring. */
 export function createGameRuntime(dependencies) {
-  const { state, $, cv, wrap, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, draw, msg, refreshEditorView, dragonBossSprite } = dependencies;
+  const { state, $, cv, wrap, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, draw, msg, refreshEditorView, dragonBossSprite, restoreEditorStage = (stage, index) => { state.stage = stage; state.campaignIndex = index; } } = dependencies;
   let fittedGameSize = '';
   let gameFrameRequest = null;
+  let editorStageBeforeTest = null;
+  let campaignIndexBeforeTest = 0;
 
   const physics = createGamePhysics({ state, CELL, GAME_H });
+  function advanceCampaignStage() {
+    const nextStage = advanceCampaign(state);
+    if (!nextStage) return false;
+    initGameFromEditor();
+    msg(`次のステージ「${state.stage.name}」へ！`);
+    return true;
+  }
   const combat = createGameCombat({ state, CELL, GAME_H, physics });
   const simulation = createGameSimulation({
-    state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor
+    state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage
   });
 
   function initGameFromEditor() {
@@ -40,6 +51,8 @@ export function createGameRuntime(dependencies) {
     state.gameFireTimer = 0;
     state.gameCamera = 0;
     state.gameWon = false;
+    state.gameCampaignComplete = false;
+    state.gameNextStageTimer = 0;
     state.gameHintTimer = 0;
     state.gameMessage = '味方の近くで E / 憑依・ナースで回復';
 
@@ -81,9 +94,12 @@ export function createGameRuntime(dependencies) {
   const { possessGame, mageRepel } = combat;
 
   function beginTest() {
+    editorStageBeforeTest = cloneStageDocument(state.stage);
+    campaignIndexBeforeTest = state.campaignIndex;
     try {
       initGameFromEditor();
     } catch (error) {
+      editorStageBeforeTest = null;
       msg(error.message);
       return;
     }
@@ -93,6 +109,7 @@ export function createGameRuntime(dependencies) {
     try { state.ctx = cv.getContext('2d'); } catch (error) { state.ctx = null; }
     if (!state.ctx) {
       state.test = false;
+      editorStageBeforeTest = null;
       wrap.classList.remove('test-mode');
       msg('この環境ではテストプレイ用Canvasを利用できません。ステージ編集は引き続き利用できます。');
       return;
@@ -128,6 +145,10 @@ export function createGameRuntime(dependencies) {
     $('touchControls').classList.add('hidden');
     state.gameAccumulator = 0;
     state.gamePreviousTimestamp = null;
+    if (editorStageBeforeTest) {
+      restoreEditorStage(editorStageBeforeTest, campaignIndexBeforeTest);
+      editorStageBeforeTest = null;
+    }
     msg('編集モードに戻りました');
     draw();
   }

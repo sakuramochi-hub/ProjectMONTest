@@ -1,13 +1,16 @@
 /** Main fixed-step game loop. Combat and possession rules are injected from game-combat.js. */
 export function createGameSimulation(dependencies) {
-  const { state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor } = dependencies;
+  const { state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage } = dependencies;
   const { gameOverlap, gameSolids, hasClearLandingTop, resolvePlayerHorizontal,
     resolvePlayerVertical, findFreePosition, moveEnemyAgainstSolids } = physics;
   const { gameSay, isWispInsideStone, isBossType, resolvePlayerEnemyContacts, damageGamePlayer } = combat;
 
 function updateGame() {
-    if (!state.test || !state.gamePlayer || state.gameWon)
+    if (!state.test || !state.gamePlayer) return;
+    if (state.gameWon) {
+        if (state.gameNextStageTimer > 0 && --state.gameNextStageTimer === 0) advanceCampaignStage?.();
         return;
+    }
     if (state.gameRoomEntryTimer > 0)
         state.gameRoomEntryTimer--;
     const p = state.gamePlayer;
@@ -552,17 +555,24 @@ function updateGame() {
         state.gamePossessed.y = p.y + (p.h - state.gamePossessed.h) / 2;
     }
     state.gameCamera = Math.max(0, Math.min(state.gameWorldW - GAME_W, p.x - GAME_W * .38));
+    const hasNextCampaignStage = Number.isInteger(state.campaignIndex)
+        && state.campaignIndex >= 0
+        && state.campaignStages?.length > state.campaignIndex + 1;
     const bossInStage = state.gameEnemies.some(e => isBossType(e.type));
     if (bossInStage) {
         const bossActive = state.gameEnemies.some(e => isBossType(e.type) && e.alive);
         if (!bossActive && !state.gameBlastEffects.length) {
             state.gameWon = true;
             state.gameMessage = 'ボス撃破！ステージクリア！';
+            if (hasNextCampaignStage) state.gameNextStageTimer = 100;
+            else state.gameCampaignComplete = true;
         }
     }
     else if (p.x > state.gameGoal.x - 20) {
         state.gameWon = true;
         state.gameMessage = 'ステージクリア！';
+        if (hasNextCampaignStage) state.gameNextStageTimer = 100;
+        else state.gameCampaignComplete = true;
     }
     if (state.gameHintTimer > 0)
         state.gameHintTimer--;

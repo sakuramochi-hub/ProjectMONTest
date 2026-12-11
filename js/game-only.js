@@ -15,9 +15,10 @@ const state = {
   gamePickups: [], gameNurses: [], gameDecorations: [], gamePlayer: null,
   gamePossessed: null, gameGoal: null, gameBossDoors: [], gameBossBounds: null,
   gameInBossRoom: false, gameRoomEntryTimer: 0,
-  gameStart: { x: 70, y: 420 }, gameCamera: 0, gameWon: false,
+  gameStart: { x: 70, y: 420 }, gameCamera: 0, gameWon: false, gameCampaignComplete: false,
   gameHintTimer: 0, gameShots: [], gameEnemyShots: [], gameBlastEffects: [],
   gameFireTimer: 0, gameAccumulator: 0, gamePreviousTimestamp: null,
+  campaignStages: [], campaignIndex: 0, gameNextStageTimer: 0,
   gameMessage: '味方の近くで E / 憑依・ナースで回復', gameStageTitle: 'ゲーム'
 };
 
@@ -37,6 +38,17 @@ async function startGame() {
     const response = await fetch('./data/default-stage.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`ステージを読み込めませんでした (${response.status})`);
     state.stage = createStageDocument(await response.json());
+    try {
+      const campaignResponse = await fetch('./data/campaign-stages.json', { cache: 'no-store' });
+      if (campaignResponse.ok) {
+        const campaign = await campaignResponse.json();
+        if (Array.isArray(campaign) && campaign.length) state.campaignStages = campaign.map(createStageDocument);
+      }
+    } catch (error) { console.warn('Campaign file unavailable; using the default stage.', error); }
+    if (!state.campaignStages.length) state.campaignStages = [state.stage];
+    // Campaign order is authoritative. Names may be duplicated, so startup always uses index 0.
+    state.campaignIndex = 0;
+    state.stage = state.campaignStages[0];
     state.gameStageTitle = state.stage.name;
     document.title = `${state.gameStageTitle} - ゲーム`;
     $('gameTitle').textContent = state.gameStageTitle;
