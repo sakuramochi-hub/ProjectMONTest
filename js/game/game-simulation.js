@@ -1,4 +1,28 @@
 /** Main fixed-step game loop. Combat and possession rules are injected from game-combat.js. */
+const PLAYER_ACCELERATION = 0.75;
+const PLAYER_DECELERATION = 1.05;
+
+/** Move a scalar velocity toward its target without an instantaneous speed change. */
+export function approachPlayerVelocity(current, target) {
+  const step = Math.abs(target) < 0.0001 ? PLAYER_DECELERATION : PLAYER_ACCELERATION;
+  if (current < target) return Math.min(target, current + step);
+  if (current > target) return Math.max(target, current - step);
+  return target;
+}
+
+/** Move a 2D velocity vector toward its target while keeping acceleration direction-independent. */
+export function approachPlayerVector(vx, vy, targetX, targetY) {
+  const dx = targetX - vx;
+  const dy = targetY - vy;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 0.0001) return { vx: targetX, vy: targetY };
+  const targetSpeed = Math.hypot(targetX, targetY);
+  const step = targetSpeed < 0.0001 ? PLAYER_DECELERATION : PLAYER_ACCELERATION;
+  if (distance <= step) return { vx: targetX, vy: targetY };
+  const ratio = step / distance;
+  return { vx: vx + dx * ratio, vy: vy + dy * ratio };
+}
+
 export function createGameSimulation(dependencies) {
   const { state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage } = dependencies;
   const { gameOverlap, gameSolids, hasClearLandingTop, resolvePlayerHorizontal,
@@ -32,8 +56,10 @@ function updateGame() {
         let dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0), len = Math.hypot(dx, dy) || 1;
         dx /= len;
         dy /= len;
-        p.vx = dx * speed;
-        p.vy = dy * speed;
+        const targetVx = dx * speed, targetVy = dy * speed;
+        const flightVelocity = approachPlayerVector(p.vx || 0, p.vy || 0, targetVx, targetVy);
+        p.vx = flightVelocity.vx;
+        p.vy = flightVelocity.vy;
         if (dx)
             p.facing = Math.sign(dx);
         if (state.keys.Space) {
@@ -49,15 +75,26 @@ function updateGame() {
                 p.facing = Math.sign(dx);
         }
         const solids = gameSolids();
-        p.x = Math.max(0, Math.min(state.gameWorldW - p.w, p.x + p.vx));
+        const attemptedVx = p.vx, attemptedVy = p.vy;
+        const nextX = p.x + attemptedVx;
+        p.x = Math.max(0, Math.min(state.gameWorldW - p.w, nextX));
+        if (p.x !== nextX) p.vx = 0;
         for (const s of solids)
-            if (gameOverlap(p, s))
-                p.x = p.vx > 0 ? s.x - p.w : s.x + s.w;
+            if (gameOverlap(p, s)) {
+                if (attemptedVx > 0) p.x = s.x - p.w;
+                else if (attemptedVx < 0) p.x = s.x + s.w;
+                p.vx = 0;
+            }
         p.x = Math.max(0, Math.min(state.gameWorldW - p.w, p.x));
-        p.y = Math.max(0, Math.min(GAME_H - p.h, p.y + p.vy));
+        const nextY = p.y + attemptedVy;
+        p.y = Math.max(0, Math.min(GAME_H - p.h, nextY));
+        if (p.y !== nextY) p.vy = 0;
         for (const s of solids)
-            if (gameOverlap(p, s))
-                p.y = p.vy > 0 ? s.y - p.h : s.y + s.h;
+            if (gameOverlap(p, s)) {
+                if (attemptedVy > 0) p.y = s.y - p.h;
+                else if (attemptedVy < 0) p.y = s.y + s.h;
+                p.vy = 0;
+            }
         p.y = Math.max(0, Math.min(GAME_H - p.h, p.y));
         p.onGround = false;
         if (p.form === 'bird') {
@@ -74,27 +111,41 @@ function updateGame() {
         let dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0), len = Math.hypot(dx, dy) || 1;
         dx /= len;
         dy /= len;
-        p.vx = dx * speed;
-        p.vy = dy * speed;
+        const targetVx = dx * speed, targetVy = dy * speed;
+        const flightVelocity = approachPlayerVector(p.vx || 0, p.vy || 0, targetVx, targetVy);
+        p.vx = flightVelocity.vx;
+        p.vy = flightVelocity.vy;
         if (dx)
             p.facing = Math.sign(dx);
         const freeSolids = gameSolids().filter(s => s.type !== 'stone');
-        p.x = Math.max(0, Math.min(state.gameWorldW - p.w, p.x + p.vx));
+        const attemptedVx = p.vx, attemptedVy = p.vy;
+        const nextX = p.x + attemptedVx;
+        p.x = Math.max(0, Math.min(state.gameWorldW - p.w, nextX));
+        if (p.x !== nextX) p.vx = 0;
         for (const s of freeSolids)
-            if (gameOverlap(p, s))
-                p.x = p.vx > 0 ? s.x - p.w : p.vx < 0 ? s.x + s.w : p.x;
+            if (gameOverlap(p, s)) {
+                if (attemptedVx > 0) p.x = s.x - p.w;
+                else if (attemptedVx < 0) p.x = s.x + s.w;
+                p.vx = 0;
+            }
         p.x = Math.max(0, Math.min(state.gameWorldW - p.w, p.x));
-        p.y = Math.max(0, Math.min(GAME_H - p.h, p.y + p.vy));
+        const nextY = p.y + attemptedVy;
+        p.y = Math.max(0, Math.min(GAME_H - p.h, nextY));
+        if (p.y !== nextY) p.vy = 0;
         for (const s of freeSolids)
-            if (gameOverlap(p, s))
-                p.y = p.vy > 0 ? s.y - p.h : p.vy < 0 ? s.y + s.h : p.y;
+            if (gameOverlap(p, s)) {
+                if (attemptedVy > 0) p.y = s.y - p.h;
+                else if (attemptedVy < 0) p.y = s.y + s.h;
+                p.vy = 0;
+            }
         p.y = Math.max(0, Math.min(GAME_H - p.h, p.y));
         p.onGround = false;
     }
     else {
-        p.vx = (right ? speed : 0) - (left ? speed : 0);
-        if (p.vx)
-            p.facing = Math.sign(p.vx);
+        const horizontalInput = (right ? 1 : 0) - (left ? 1 : 0);
+        p.vx = approachPlayerVelocity(p.vx || 0, horizontalInput * speed);
+        if (horizontalInput)
+            p.facing = horizontalInput;
         // Space held: keep the jump buffer armed so landing triggers another jump.
         if (p.form !== 'mage' && state.keys.Space)
             p.jumpBuffer = 8;
