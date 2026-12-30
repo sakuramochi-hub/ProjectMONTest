@@ -1,6 +1,10 @@
+import { getActorAbility, hasInteractionTag } from '../core/actor-abilities.js';
+import { getObjectSpec } from '../core/object-catalog.js';
+
 /** Main fixed-step game loop. Combat and possession rules are injected from game-combat.js. */
 const PLAYER_ACCELERATION = 0.75;
 const PLAYER_DECELERATION = 1.05;
+const BOSS_ROOM_ENTRY_GRACE_FRAMES = 120; // 2 seconds at 60 FPS.
 
 /** Move a scalar velocity toward its target without an instantaneous speed change. */
 export function approachPlayerVelocity(current, target) {
@@ -23,14 +27,42 @@ export function approachPlayerVector(vx, vy, targetX, targetY) {
   return { vx: vx + dx * ratio, vy: vy + dy * ratio };
 }
 
+/** Reflect any projectile explicitly marked reflectable, independent of its visual kind/name. */
+export function tryReflectEnemyProjectile(state, shot, cellSize = 40) {
+  const player = state?.gamePlayer;
+  if (!player || !shot || shot.life <= 0) return false;
+  const ability = getActorAbility(state.gameActorAbilities, player.form);
+  const repel = ability.repel;
+  if (!repel || !(player.abilityActiveFrames || player.shieldTimer || 0)) return false;
+  const projectileReflectTag = String(repel.projectileReflectTag || 'projectile:reflectable');
+  // Legacy boolean remains readable, but all new content uses interaction tags.
+  if (!hasInteractionTag(shot, projectileReflectTag) && shot.reflectable !== true) return false;
+  const radius = cellSize * (Number(repel.radiusCells) || 3);
+  if (shot.x + shot.r < player.x - radius || shot.x - shot.r > player.x + player.w + radius || shot.y + shot.r < player.y - radius || shot.y - shot.r > player.y + player.h) return false;
+  state.gameShots.push({
+    x: shot.x, y: shot.y, vx: (player.facing || 1) * (Number(repel.reflectedSpeed) || 8), vy: 0,
+    r: Math.max(6, Math.min(12, Number(shot.r) || 7)), trail: [],
+    life: Number(repel.reflectedLife) || 90, kind: shot.reflectAs || 'reflectedFire',
+    interactionTags: ['projectile:player'], distance: 0,
+    maxDistance: cellSize * (Number(repel.reflectedMaxDistanceCells) || 10)
+  });
+  shot.life = 0;
+  return true;
+}
+
 export function createGameSimulation(dependencies) {
-  const { state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage } = dependencies;
+  const { state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage, playSound = () => {}, showDialogue = () => false, setAudioContext = () => {} } = dependencies;
   const { gameOverlap, gameSolids, hasClearLandingTop, resolvePlayerHorizontal,
-    resolvePlayerVertical, findFreePosition, moveEnemyAgainstSolids } = physics;
-  const { gameSay, isWispInsideStone, isBossType, resolvePlayerEnemyContacts, damageGamePlayer } = combat;
+    resolvePlayerVertical, findFreePosition, moveEnemyAgainstSolids, syncActorGroundState } = physics;
+  const { gameSay, isWispInsidePhaseSurface = combat.isWispInsideStone, isBossType, resolvePlayerEnemyContacts, damageGamePlayer } = combat;
+
+function gameIsWispInsidePhaseSurface(player) {
+    return typeof isWispInsidePhaseSurface === 'function' ? isWispInsidePhaseSurface(player) : false;
+}
 
 function updateGame() {
     if (!state.test || !state.gamePlayer) return;
+    if (state.gameDialogue?.active) return;
     if (state.gameWon) {
         if (state.gameNextStageTimer > 0 && --state.gameNextStageTimer === 0) advanceCampaignStage?.();
         return;
@@ -38,6 +70,8 @@ function updateGame() {
     if (state.gameRoomEntryTimer > 0)
         state.gameRoomEntryTimer--;
     const p = state.gamePlayer;
+    const ability = getActorAbility(state.gameActorAbilities, p.form);
+    const wasGrounded = !!p.onGround;
     if (p.invuln > 0)
         p.invuln--;
     if (p.healFlash > 0)
@@ -45,14 +79,18 @@ function updateGame() {
     if (p.jumpBuffer > 0)
         p.jumpBuffer--;
     const left = state.keys.ArrowLeft, right = state.keys.ArrowRight, up = state.keys.ArrowUp, down = state.keys.ArrowDown, previousX = state.gamePlayer.x, previousY = state.gamePlayer.y;
-    const speed = (p.form === 'beetle' ? 6.0 : p.form === 'wisp' ? 7.6 : p.form === 'mage' ? 4.6 : 7.0);
-    const wispInsideStone = isWispInsideStone(p);
-    const collisionSolids = gameSolids().filter(s => !(p.form === 'wisp' && s.type === 'stone'));
-    // Clear stale grounded state if there is no solid surface immediately beneath the player.
-    if (p.onGround && !collisionSolids.some(s => Math.abs((p.y + p.h) - s.y) <= 2 && p.x < s.x + s.w && p.x + p.w > s.x))
+    const speed = Number(ability.moveSpeed) || 7;
+    const phaseTag = ability.phaseTag || null;
+    const wispInsidePhaseSurface = !!(phaseTag && ability.phaseFlightInside && gameIsWispInsidePhaseSurface(p));
+    const allSolids = gameSolids();
+    const isWispPassSurface = surface => !!phaseTag && (hasInteractionTag(surface, phaseTag) || surface.wispPass === true || surface.collision === 'wisp');
+    const collisionSolids = allSolids.filter(surface => !(ability.movementMode === 'phase' && isWispPassSurface(surface)));
+    // A phase-capable actor passes through tagged surfaces from the sides, while their tops remain valid support surfaces.
+    const supportSolids = ability.movementMode === 'phase' ? allSolids : collisionSolids;
+    if (p.onGround && !supportSolids.some(s => Math.abs((p.y + p.h) - s.y) <= 2 && p.x < s.x + s.w && p.x + p.w > s.x))
         p.onGround = false;
     let horizontalIntent = 0;
-    if (p.form === 'bird') {
+    if (ability.movementMode === 'flight') {
         let dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0), len = Math.hypot(dx, dy) || 1;
         dx /= len;
         dy /= len;
@@ -80,34 +118,44 @@ function updateGame() {
         p.x = Math.max(0, Math.min(state.gameWorldW - p.w, nextX));
         if (p.x !== nextX) p.vx = 0;
         for (const s of solids)
-            if (gameOverlap(p, s)) {
+            if (!s.oneWay && gameOverlap(p, s)) {
                 if (attemptedVx > 0) p.x = s.x - p.w;
                 else if (attemptedVx < 0) p.x = s.x + s.w;
                 p.vx = 0;
             }
         p.x = Math.max(0, Math.min(state.gameWorldW - p.w, p.x));
+        const previousBottom = p.y + p.h;
         const nextY = p.y + attemptedVy;
         p.y = Math.max(0, Math.min(GAME_H - p.h, nextY));
         if (p.y !== nextY) p.vy = 0;
         for (const s of solids)
-            if (gameOverlap(p, s)) {
+            if (gameOverlap(p, s) && (!s.oneWay || (attemptedVy > 0 && previousBottom <= s.y))) {
                 if (attemptedVy > 0) p.y = s.y - p.h;
-                else if (attemptedVy < 0) p.y = s.y + s.h;
+                else if (attemptedVy < 0 && !s.oneWay) p.y = s.y + s.h;
+                else continue;
                 p.vy = 0;
             }
         p.y = Math.max(0, Math.min(GAME_H - p.h, p.y));
         p.onGround = false;
-        if (p.form === 'bird') {
+        if (ability.flightAutoFire) {
             state.gameFireTimer--;
             if (state.gameFireTimer <= 0) {
+                const auto = ability.flightAutoFire;
                 const ox = p.x + p.w / 2, oy = p.y + p.h / 2;
-                for (const angle of [-Math.PI / 4, 0, Math.PI / 4])
-                    state.gameShots.push({ x: ox, y: oy, vx: p.facing * Math.cos(angle) * 8, vy: Math.sin(angle) * 8, r: 8, trail: [], life: 150 });
-                state.gameFireTimer = 30;
+                for (const angle of (auto.spreadRadians || [0])) {
+                    state.gameShots.push({
+                        x: ox, y: oy,
+                        vx: p.facing * Math.cos(angle) * (Number(auto.speed) || 8),
+                        vy: Math.sin(angle) * (Number(auto.speed) || 8),
+                        r: Number(auto.radius) || 8, trail: [], life: Number(auto.life) || 150,
+                        interactionTags: ['projectile:player']
+                    });
+                }
+                state.gameFireTimer = Math.max(1, Number(auto.intervalFrames) || 30);
             }
         }
     }
-    else if (wispInsideStone) {
+    else if (wispInsidePhaseSurface) {
         let dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0), len = Math.hypot(dx, dy) || 1;
         dx /= len;
         dy /= len;
@@ -117,13 +165,13 @@ function updateGame() {
         p.vy = flightVelocity.vy;
         if (dx)
             p.facing = Math.sign(dx);
-        const freeSolids = gameSolids().filter(s => s.type !== 'stone');
+        const freeSolids = gameSolids().filter(s => !isWispPassSurface(s));
         const attemptedVx = p.vx, attemptedVy = p.vy;
         const nextX = p.x + attemptedVx;
         p.x = Math.max(0, Math.min(state.gameWorldW - p.w, nextX));
         if (p.x !== nextX) p.vx = 0;
         for (const s of freeSolids)
-            if (gameOverlap(p, s)) {
+            if (!s.oneWay && gameOverlap(p, s)) {
                 if (attemptedVx > 0) p.x = s.x - p.w;
                 else if (attemptedVx < 0) p.x = s.x + s.w;
                 p.vx = 0;
@@ -133,7 +181,7 @@ function updateGame() {
         p.y = Math.max(0, Math.min(GAME_H - p.h, nextY));
         if (p.y !== nextY) p.vy = 0;
         for (const s of freeSolids)
-            if (gameOverlap(p, s)) {
+            if (!s.oneWay && gameOverlap(p, s)) {
                 if (attemptedVy > 0) p.y = s.y - p.h;
                 else if (attemptedVy < 0) p.y = s.y + s.h;
                 p.vy = 0;
@@ -147,11 +195,12 @@ function updateGame() {
         if (horizontalInput)
             p.facing = horizontalInput;
         // Space held: keep the jump buffer armed so landing triggers another jump.
-        if (p.form !== 'mage' && state.keys.Space)
+        if (ability.spaceAction === 'jump' && state.keys.Space)
             p.jumpBuffer = 8;
-        if (p.form !== 'mage' && p.jumpBuffer > 0 && p.onGround) {
-            p.vy = p.form === 'beetle' ? -20.25 : -11.5;
+        if (ability.spaceAction === 'jump' && p.jumpBuffer > 0 && p.onGround) {
+            p.vy = Number(ability.jumpVelocity) || -11.5;
             p.onGround = false;
+            playSound('jump');
             p.jumpBuffer = 0;
             for (const rabbit of state.gameEnemies)
                 if (rabbit.alive && rabbit.type === 'rabbit' && rabbit !== state.gamePossessed && rabbit.onGround) {
@@ -159,7 +208,7 @@ function updateGame() {
                     rabbit.onGround = false;
                 }
         }
-        if (p.form === 'mage')
+        if (ability.spaceAction !== 'jump')
             p.jumpBuffer = 0;
         p.vy += 0.62;
         p.vy = Math.min(p.vy, 12);
@@ -167,36 +216,45 @@ function updateGame() {
         p.x = Math.max(0, Math.min(state.gameWorldW - p.w, p.x + p.vx));
         resolvePlayerHorizontal(p, previousX, horizontalIntent, collisionSolids);
     }
-    if (p.form !== 'bird' && !wispInsideStone) {
+    if (ability.movementMode !== 'flight' && !wispInsidePhaseSurface) {
         p.onGround = false;
         p.y += p.vy;
         resolvePlayerVertical(p, previousY, horizontalIntent, collisionSolids);
     }
-    if (p.form === 'mage') {
-        if (p.shieldTimer > 0)
-            p.shieldTimer--;
-        if (p.shieldCooldown > 0)
-            p.shieldCooldown--;
-    }
-    // Wisp can phase through stone from other directions, but a downward landing
-    // stays on the block top unless the player deliberately presses Down.
-    if (p.form === 'wisp' && !wispInsideStone && !down && p.vy >= 0)
-        for (const b of state.gameBlocks)
-            if (b.type === 'stone' && !b.broken && gameOverlap(p, b) && previousY + p.h <= b.y && hasClearLandingTop(p, b, gameSolids())) {
-                p.y = b.y - p.h;
+    if (p.abilityActiveFrames > 0) p.abilityActiveFrames--;
+    if (p.abilityCooldown > 0) p.abilityCooldown--;
+    // Legacy fields remain synchronized for older renderer/UI builds.
+    if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.abilityActiveFrames ?? (p.shieldTimer - 1));
+    if (p.shieldCooldown > 0) p.shieldCooldown = Math.max(0, p.abilityCooldown ?? (p.shieldCooldown - 1));
+    // Wisp can phase through marked surfaces from other directions, but a downward landing
+    // stays on their top unless the player deliberately presses Down.
+    if (ability.movementMode === 'phase' && phaseTag && !wispInsidePhaseSurface && !down && p.vy >= 0) {
+        // All surfaces carrying the actor's phase tag share the same one-way landing rule.
+        const phaseSurfaces = allSolids.filter(surface => hasInteractionTag(surface, phaseTag) || surface.wispPass === true || surface.collision === 'wisp');
+        for (const surface of phaseSurfaces)
+            if (gameOverlap(p, surface) && previousY + p.h <= surface.y && hasClearLandingTop(p, surface, allSolids)) {
+                p.y = surface.y - p.h;
                 p.vy = 0;
                 p.onGround = true;
             }
+    }
+    if (!wasGrounded && p.onGround) playSound('land');
     resolvePlayerEnemyContacts(previousX, previousY);
+    for (const tile of (state.gameTiles || [])) {
+        if ((tile.depth || 'ground') === 'ground' && tile.hazard && gameOverlap(p, tile)) { combat.damageGamePlayer?.(); break; }
+    }
     for (const item of state.gamePickups)
         if (item.alive && gameOverlap(p, item)) {
             item.alive = false;
             if (p.hp < p.maxHp) {
                 p.hp = Math.min(p.maxHp, p.hp + 1);
+                playSound('pickup');
                 gameSay('星を取った！ HPが1回復');
             }
-            else
+            else {
+                playSound('pickup');
                 gameSay('星を取った！ HPは満タン');
+            }
         }
     const sourceIndex = state.gameBossDoors.findIndex(d => d.active && gameOverlap(p, d));
     if (sourceIndex >= 0) {
@@ -205,14 +263,40 @@ function updateGame() {
             const source = state.gameBossDoors[sourceIndex], target = state.gameBossDoors[targetIndex];
             source.active = false;
             target.active = false;
-            state.gameInBossRoom = state.gameBossBounds ? target.x >= state.gameBossBounds.left : true;
-            state.gameRoomEntryTimer = 120;
-            const enteringBossRoom = state.gameBossBounds ? target.x >= state.gameBossBounds.left : true;
+            // Portal direction is determined by the paired door positions. Room
+            // geometry is authored by the level designer; it must not create any
+            // invisible movement clamp based on inferred wall columns.
+            const enteringBossRoom = target.x > source.x;
+            state.gameInBossRoom = enteringBossRoom;
+            setAudioContext(enteringBossRoom ? 'bossRoom' : 'normal');
+            state.gameRoomEntryTimer = enteringBossRoom ? BOSS_ROOM_ENTRY_GRACE_FRAMES : 0;
+            if (enteringBossRoom) {
+                // A projectile fired while the player was approaching the portal
+                // must not follow them into the room and cause an instant hit.
+                state.gameEnemyShots = [];
+                // Start each boss's attack cycle afresh after the entry grace
+                // period instead of inheriting a nearly-complete cooldown.
+                for (const boss of state.gameEnemies) {
+                    if (boss.type === 'armorBoss') boss.armorAttackTimer = 0;
+                    else if (boss.type === 'dragonBoss') {
+                        boss.fireTimer = 0;
+                        boss.iceTimer = 0;
+                        boss.chargeTimer = 0;
+                    }
+                    else if (boss.type === 'boss') boss.fireTimer = 0;
+                }
+            }
             // Spawn a full tile beyond the destination portal, centered vertically.
             // Keeping the spawn away from the portal frame and the room boundary avoids
             // the player appearing embedded in the boundary decoration/wall.
+            const travelDirection = Math.sign(target.x - source.x) || 1;
+            const preferredSpawnX = travelDirection > 0 ? target.x + target.w + CELL : target.x - p.w - CELL;
+            const alternateSpawnX = travelDirection > 0 ? target.x - p.w - CELL : target.x + target.w + CELL;
+            const spawnFits = x => x >= 0 && x + p.w <= state.gameWorldW;
             const portalSpawn = {
-                x: enteringBossRoom ? target.x + target.w + CELL : target.x - p.w - CELL,
+                // At the far stage edge, spawn on the room-facing side of the portal
+                // rather than being clamped into the portal frame or inventing room bounds.
+                x: spawnFits(preferredSpawnX) ? preferredSpawnX : (spawnFits(alternateSpawnX) ? alternateSpawnX : preferredSpawnX),
                 y: Math.max(0, Math.min(GAME_H - p.h, target.y + (target.h - p.h) / 2)),
                 w: p.w,
                 h: p.h
@@ -228,13 +312,14 @@ function updateGame() {
             gameSay('入口同士が接続！使用したポータルペアは消滅');
         }
     }
-    if (state.gameBossBounds) {
-        if (state.gameInBossRoom)
-            p.x = Math.max(state.gameBossBounds.left + 1, Math.min(state.gameBossBounds.right - p.w - 1, p.x));
-        else
-            p.x = Math.min(state.gameBossBounds.left - p.w - 1, p.x);
-    }
-    if (p.y >= GAME_FALL_ZONE_Y) {
+    // No boss-room X clamp here. The designer's actual platforms/blocks/tiles
+    // are the only room boundaries; inferred bossBounds used to leave invisible
+    // walls after the room geometry was edited or converted to tilemaps.
+    // Free-flight forms (including phase-flight while inside a tagged surface)
+    // are allowed to descend below the ordinary fall threshold. The world bounds
+    // still constrain them, and explicitly hazardous tiles still deal damage.
+    const ignoresFallZone = ability.fallZoneImmune === true || wispInsidePhaseSurface;
+    if (!ignoresFallZone && p.y >= GAME_FALL_ZONE_Y) {
         initGameFromEditor();
         gameSay('ゲームオーバー！ステージを開始時の状態に戻して再開');
         return;
@@ -247,7 +332,7 @@ function updateGame() {
         shot.x += shot.vx;
         shot.y += shot.vy;
         shot.life--;
-        if (shot.kind === 'reflectedIceBlock') {
+        if (shot.kind === 'reflectedIceBlock' || shot.kind === 'reflectedTerrain') {
             shot.distance = (shot.distance || 0) + Math.hypot(shot.x - oldX, shot.y - oldY);
             const hitSolid = gameSolids().some(sol => gameOverlap({ x: shot.x - shot.r, y: shot.y - shot.r, w: shot.r * 2, h: shot.r * 2 }, sol));
             if (hitSolid || shot.distance >= (shot.maxDistance || CELL * 10))
@@ -324,26 +409,44 @@ function updateGame() {
                 continue;
             if (e.stunTimer > 0) {
                 e.stunTimer--;
+                // Repel/stun can move a previously grounded actor off a ledge.
+                // Do not let its old grounded flag keep the Idle/Walk animation.
+                syncActorGroundState(e, gameSolids());
                 continue;
             }
-            if (['beetle', 'wisp', 'bird', 'mage'].includes(e.type))
+            if (getObjectSpec(e.type)?.possessable === true && !e.released)
                 continue;
             const solids = gameSolids();
             let dx = 0, dy = 0;
+            if (e.released) {
+                e.vy = Math.min((Number(e.vy) || 0) + .62, 12);
+                const attemptedDy = e.vy;
+                const landed = moveEnemyAgainstSolids(e, 0, attemptedDy, solids);
+                if (landed.blockedY && attemptedDy > 0) e.vy = 0;
+                if (e.y >= GAME_H - e.h) { e.y = GAME_H - e.h; e.vy = 0; }
+                e.vx = Number(e.vx) || 0;
+                // Released actors used to stop with vy=0 but never set onGround,
+                // so their Fall animation remained selected forever after landing.
+                syncActorGroundState(e, solids, attemptedDy, landed.blockedY);
+                continue;
+            }
+            const bossAttackReady = !(state.gameInBossRoom && state.gameRoomEntryTimer > 0);
             if (e.type === 'armorBoss') {
                 e.facing = state.gamePlayer.x + state.gamePlayer.w / 2 < e.x + e.w / 2 ? -1 : 1;
-                e.armorAttackTimer++;
-                if (e.armorAttackTimer >= 90) {
-                    e.armorAttackTimer = 0;
-                    const dir = e.facing, originX = dir < 0 ? e.x + 5 : e.x + e.w - 5, originY = e.y + 78;
-                    if (e.armorAttackPattern === 0) {
-                        const tx = state.gamePlayer.x + state.gamePlayer.w / 2, ty = state.gamePlayer.y + state.gamePlayer.h / 2, angle = Math.atan2(ty - originY, tx - originX), speed = 6.5;
-                        state.gameEnemyShots.push({ x: originX, y: originY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 7, life: 180, trail: [], kind: 'armorMissile', armorBoss: true });
-                        e.armorAttackPattern = 1;
-                    }
-                    else {
-                        state.gameEnemyShots.push({ x: originX, y: originY, vx: dir * 4.2, vy: 0, r: 16, life: 220, trail: [], kind: 'armorShell', armorBoss: true });
-                        e.armorAttackPattern = 0;
+                if (bossAttackReady) {
+                    e.armorAttackTimer++;
+                    if (e.armorAttackTimer >= 90) {
+                        e.armorAttackTimer = 0;
+                        const dir = e.facing, originX = dir < 0 ? e.x + 5 : e.x + e.w - 5, originY = e.y + 78;
+                        if (e.armorAttackPattern === 0) {
+                            const tx = state.gamePlayer.x + state.gamePlayer.w / 2, ty = state.gamePlayer.y + state.gamePlayer.h / 2, angle = Math.atan2(ty - originY, tx - originX), speed = 6.5;
+                            state.gameEnemyShots.push({ x: originX, y: originY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 7, life: 180, trail: [], kind: 'armorMissile', armorBoss: true });
+                            e.armorAttackPattern = 1;
+                        }
+                        else {
+                            state.gameEnemyShots.push({ x: originX, y: originY, vx: dir * 4.2, vy: 0, r: 16, life: 220, trail: [], kind: 'armorShell', armorBoss: true });
+                            e.armorAttackPattern = 0;
+                        }
                     }
                 }
             }
@@ -386,19 +489,19 @@ function updateGame() {
                         dx = tx - e.x;
                         e.vy = Math.min((e.vy || 0) + .72, 12);
                         dy = e.vy;
-                        e.fireTimer = (e.fireTimer || 0) + 1;
-                        if (e.fireTimer >= 66) {
+                        if (bossAttackReady) e.fireTimer = (e.fireTimer || 0) + 1;
+                        if (bossAttackReady && e.fireTimer >= 66) {
                             e.fireTimer = 0;
                             const sx = e.facing < 0 ? e.x + 12 : e.x + e.w - 12, sy = e.y + 82;
                             if ((e.firePattern || 0) === 0) {
                                 for (const off of [-.24, 0, .24]) {
                                     const a = e.facing < 0 ? Math.PI + off : off;
-                                    state.gameEnemyShots.push({ x: sx, y: sy, vx: Math.cos(a) * 5.2, vy: Math.sin(a) * 5.2, r: 10, life: 160, trail: [], kind: 'dragonFire' });
+                                    state.gameEnemyShots.push({ x: sx, y: sy, vx: Math.cos(a) * 5.2, vy: Math.sin(a) * 5.2, r: 10, life: 160, trail: [], kind: 'dragonFire', interactionTags: ['projectile:fire', 'projectile:reflectable'], reflectable: true, reflectAs: 'reflectedFire' });
                                 }
                             }
                             else {
                                 const tx = state.gamePlayer.x + state.gamePlayer.w / 2, ty = state.gamePlayer.y + state.gamePlayer.h / 2, angle = Math.atan2(ty - sy, tx - sx);
-                                state.gameEnemyShots.push({ x: sx, y: sy, vx: Math.cos(angle) * 6, vy: Math.sin(angle) * 6, r: 10, life: 180, trail: [], kind: 'dragonFire' });
+                                state.gameEnemyShots.push({ x: sx, y: sy, vx: Math.cos(angle) * 6, vy: Math.sin(angle) * 6, r: 10, life: 180, trail: [], kind: 'dragonFire', interactionTags: ['projectile:fire', 'projectile:reflectable'], reflectable: true, reflectAs: 'reflectedFire' });
                             }
                             e.firePattern = 1 - (e.firePattern || 0);
                         }
@@ -408,14 +511,14 @@ function updateGame() {
                             dx = (e.homeX - e.x) * .08;
                             e.vy = Math.min((e.vy || 0) + .72, 12);
                             dy = e.vy;
-                            e.iceTimer = (e.iceTimer || 0) + 1;
-                            if (e.iceCount < 10 && e.iceTimer >= 18) {
+                            if (bossAttackReady) e.iceTimer = (e.iceTimer || 0) + 1;
+                            if (bossAttackReady && e.iceCount < 10 && e.iceTimer >= 18) {
                                 e.iceTimer = 0;
                                 e.iceCount++;
                                 const targetX = Math.max(12, Math.min(state.gameWorldW - 12, state.gamePlayer.x + state.gamePlayer.w / 2));
-                                state.gameEnemyShots.push({ x: targetX, y: Math.max(0, state.gamePlayer.y - 7 * CELL), vx: 0, vy: 2.8, r: 9, life: 220, trail: [], kind: 'dragonIcicle', gravity: .16 });
+                                state.gameEnemyShots.push({ x: targetX, y: Math.max(0, state.gamePlayer.y - 7 * CELL), vx: 0, vy: 2.8, r: 9, life: 220, trail: [], kind: 'dragonIcicle', gravity: .16, interactionTags: ['projectile:ice', 'projectile:reflectable'], reflectable: true, reflectAs: 'reflectedIcicle' });
                             }
-                            if (e.iceCount >= 10 && e.iceTimer >= 24) {
+                            if (bossAttackReady && e.iceCount >= 10 && e.iceTimer >= 24) {
                                 e.iceStage = 'destroyCharge';
                                 e.chargeTimer = 0;
                             }
@@ -424,10 +527,10 @@ function updateGame() {
                             dx = (e.homeX - e.x) * .08;
                             e.vy = Math.min((e.vy || 0) + .72, 12);
                             dy = e.vy;
-                            e.chargeTimer++;
-                            if (e.chargeTimer >= 300) {
+                            if (bossAttackReady) e.chargeTimer++;
+                            if (bossAttackReady && e.chargeTimer >= 300) {
                                 const sx = e.x + e.w / 2, sy = e.y + e.h * .48, tx = state.gamePlayer.x + state.gamePlayer.w / 2, ty = state.gamePlayer.y + state.gamePlayer.h / 2, angle = Math.atan2(ty - sy, tx - sx), speed = 4.2;
-                                state.gameEnemyShots.push({ x: sx, y: sy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 14, life: 360, trail: [], kind: 'dragonDestroyer' });
+                                state.gameEnemyShots.push({ x: sx, y: sy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 14, life: 360, trail: [], kind: 'dragonDestroyer', interactionTags: ['projectile:arcane', 'projectile:reflectable'], reflectable: true, reflectAs: 'reflectedDestroyer' });
                                 e.iceStage = 'destroyRecover';
                                 e.chargeTimer = 0;
                             }
@@ -436,8 +539,8 @@ function updateGame() {
                             dx = (e.homeX - e.x) * .12;
                             e.vy = Math.min((e.vy || 0) + .72, 12);
                             dy = e.vy;
-                            e.chargeTimer++;
-                            if (e.chargeTimer >= 42) {
+                            if (bossAttackReady) e.chargeTimer++;
+                            if (bossAttackReady && e.chargeTimer >= 42) {
                                 e.iceStage = 'icicles';
                                 e.iceCount = 0;
                                 e.iceTimer = 0;
@@ -452,8 +555,8 @@ function updateGame() {
                 const tx = e.homeX + Math.sin(e.phase * .65) * 7, ty = e.homeY + Math.sin(e.phase) * 10;
                 dx = tx - e.x;
                 dy = ty - e.y;
-                e.fireTimer = (e.fireTimer || 0) + 1;
-                if (e.fireTimer >= 30) {
+                if (bossAttackReady) e.fireTimer = (e.fireTimer || 0) + 1;
+                if (bossAttackReady && e.fireTimer >= 30) {
                     e.fireTimer = 0;
                     const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
                     for (let i = 0; i < 5; i++) {
@@ -488,7 +591,7 @@ function updateGame() {
                 e.attackTimer = (e.attackTimer || 0) + 1;
                 if (dist < 430 && e.attackTimer >= 105) {
                     e.attackTimer = 0;
-                    state.gameEnemyShots.push({ x: ex + e.facing * 18, y: ey + 5, vx: e.facing * 6.2, vy: 0, r: 7, life: 150, trail: [], kind: 'thrownStone' });
+                    state.gameEnemyShots.push({ x: ex + e.facing * 18, y: ey + 5, vx: e.facing * 6.2, vy: 0, r: 7, life: 150, trail: [], kind: 'thrownStone', interactionTags: ['projectile:stone', 'projectile:reflectable'], reflectable: true, reflectAs: 'reflectedStone' });
                 }
             }
             else if (e.type === 'witch') {
@@ -501,7 +604,7 @@ function updateGame() {
                 if ((e.attackWindup || 0) > 0) {
                     e.attackWindup--;
                     if (e.attackWindup === 0) {
-                        state.gameEnemyShots.push({ x: ex + e.facing * 18, y: ey + 5, vx: e.facing * 5.4, vy: 0, r: 9, life: 150, trail: [], kind: 'witchFire' });
+                        state.gameEnemyShots.push({ x: ex + e.facing * 18, y: ey + 5, vx: e.facing * 5.4, vy: 0, r: 9, life: 150, trail: [], kind: 'witchFire', interactionTags: ['projectile:fire', 'projectile:reflectable'], reflectable: true, reflectAs: 'reflectedFire' });
                         e.attackRecovery = 10;
                         e.attackTimer = 0;
                     }
@@ -534,19 +637,33 @@ function updateGame() {
             }
             else if (e.type !== 'drone' && e.type !== 'bigDrone')
                 dx = e.dir * .75;
+            // Direction-driven sprites face the direction in which they are
+            // actually travelling. A wall bounce updates both movement and art
+            // orientation in the same tick, so no renderer keeps a stale SVG-era
+            // default facing value.
+            if (e.faceMovement === true && Math.abs(dx) > 0.0001)
+                e.facing = Math.sign(dx);
+            const attemptedDy = dy;
+            let hit = { blockedX: false, blockedY: false };
             if (dx || dy) {
-                const hit = moveEnemyAgainstSolids(e, dx, dy, solids);
-                if ((e.type === 'beetle' || e.type === 'wisp' || e.type === 'enemySlime' || e.type === 'bat' || e.type === 'witch') && hit.blockedX)
+                hit = moveEnemyAgainstSolids(e, dx, dy, solids);
+                e.vx = dx;
+                if ((e.type === 'beetle' || e.type === 'wisp' || e.type === 'enemySlime' || e.type === 'bat' || e.type === 'witch') && hit.blockedX) {
                     e.dir *= -1;
-                if ((e.type === 'beetle' || e.type === 'wisp' || e.type === 'enemySlime' || e.type === 'rabbit' || e.type === 'dragonBoss') && hit.blockedY && dy > 0) {
-                    e.vy = 0;
-                    if (e.type === 'rabbit')
-                        e.onGround = true;
+                    if (e.faceMovement === true)
+                        e.facing = Math.sign(e.dir) || e.facing || 1;
                 }
-                else if (e.type === 'rabbit' && dy)
-                    e.onGround = false;
             }
-            if (e.y >= GAME_FALL_ZONE_Y)
+            else {
+                e.vx = 0;
+            }
+            // All grounded-capable actors share one landing rule. Previously
+            // only rabbits retained onGround, leaving slimes/witches/companions
+            // in the Fall state even after their vertical velocity was stopped.
+            if (hit.blockedY && attemptedDy > 0 && Number.isFinite(Number(e.vy))) e.vy = 0;
+            syncActorGroundState(e, solids, attemptedDy, hit.blockedY);
+            const enemyAbility = getActorAbility(state.gameActorAbilities, e.type);
+            if (e.y >= GAME_FALL_ZONE_Y && enemyAbility.fallZoneImmune !== true)
                 e.alive = false;
         }
     for (const shot of state.gameEnemyShots) {
@@ -568,21 +685,24 @@ function updateGame() {
             shot.life = 0;
             continue;
         }
-        if (shot.life > 0 && (['dragonFire', 'witchFire'].includes(shot.kind)) && state.gameBlocks.some(b => b.type === 'iceBlock' && !b.broken && gameOverlap({ x: shot.x - shot.r, y: shot.y - shot.r, w: shot.r * 2, h: shot.r * 2 }, b))) {
+        const shotRect = { x: shot.x - shot.r, y: shot.y - shot.r, w: shot.r * 2, h: shot.r * 2 };
+        const projectileTags = Array.isArray(shot.interactionTags) ? shot.interactionTags : [];
+        const blockedByTaggedSurface = [...(state.gameBlocks || []).filter(block => !block.broken), ...(state.gameTiles || []).filter(tile => (tile.depth || 'ground') === 'ground')]
+            .some(surface => projectileTags.some(tag => hasInteractionTag(surface, `blocks:${String(tag).replace(/^projectile:/, '')}`)) && gameOverlap(shotRect, surface));
+        if (shot.life > 0 && blockedByTaggedSurface) {
             shot.life = 0;
             continue;
         }
-        if (shot.life > 0 && state.gamePlayer.form === 'mage' && state.gamePlayer.shieldTimer > 0 && (['dragonFire', 'dragonIcicle', 'dragonDestroyer', 'witchFire', 'thrownStone'].includes(shot.kind)) && shot.x + shot.r >= state.gamePlayer.x - CELL * 3 && shot.x - shot.r <= state.gamePlayer.x + state.gamePlayer.w + CELL * 3 && shot.y + shot.r >= state.gamePlayer.y - CELL * 3 && shot.y - shot.r <= state.gamePlayer.y + state.gamePlayer.h) {
-            state.gameShots.push({ x: shot.x, y: shot.y, vx: state.gamePlayer.facing * 8, vy: 0, r: shot.kind === 'thrownStone' ? 7 : 7, trail: [], life: 90, kind: shot.kind === 'dragonIcicle' ? 'reflectedIcicle' : shot.kind === 'dragonDestroyer' ? 'reflectedDestroyer' : shot.kind === 'thrownStone' ? 'reflectedStone' : 'reflectedFire' });
-            shot.life = 0;
-            continue;
-        }
-        if (shot.life > 0 && gameOverlap({ x: shot.x - shot.r, y: shot.y - shot.r, w: shot.r * 2, h: shot.r * 2 }, state.gamePlayer)) {
-            const wispPhasesArcherStone = shot.kind === 'thrownStone' && state.gamePlayer.form === 'wisp';
-            if (!wispPhasesArcherStone) {
-                const armorBlocks = shot.armorBoss && state.gameEnemies.some(a => a.type === 'armorBoss' && a.alive && a.armorInvuln > 0);
-                if (!armorBlocks)
-                    damageGamePlayer();
+        if (shot.life > 0 && tryReflectEnemyProjectile(state, shot, CELL)) continue;
+        if (shot.life > 0 && gameOverlap(shotRect, state.gamePlayer)) {
+            // `ability` is resolved once at the beginning of this frame from the player's current form.
+            // Do not reference a separate playerAbility variable here: it is not in this scope.
+            const phaseImmune = (ability.projectileImmunityTags || []).some(tag => projectileTags.includes(tag));
+            if (!phaseImmune) {
+                // A boss's invulnerability protects the boss body only. Projectiles
+                // already fired remain independent attacks; only the player's own
+                // invulnerability (inside damageGamePlayer) can suppress their hit.
+                damageGamePlayer();
                 shot.life = 0;
             }
         }
@@ -615,22 +735,26 @@ function updateGame() {
         if (!bossActive && !state.gameBlastEffects.length) {
             state.gameWon = true;
             state.gameMessage = 'ボス撃破！ステージクリア！';
+            playSound('goal');
             if (hasNextCampaignStage) state.gameNextStageTimer = 100;
-            else state.gameCampaignComplete = true;
+            else { state.gameCampaignComplete = true; setAudioContext('ending'); showDialogue('ending'); }
+            if (hasNextCampaignStage) { setAudioContext('clear'); showDialogue('clear'); }
         }
     }
     else if (p.x > state.gameGoal.x - 20) {
         state.gameWon = true;
         state.gameMessage = 'ステージクリア！';
+        playSound('goal');
         if (hasNextCampaignStage) state.gameNextStageTimer = 100;
-        else state.gameCampaignComplete = true;
+        else { state.gameCampaignComplete = true; setAudioContext('ending'); showDialogue('ending'); }
+        if (hasNextCampaignStage) { setAudioContext('clear'); showDialogue('clear'); }
     }
     if (state.gameHintTimer > 0)
         state.gameHintTimer--;
     else
-        state.gameMessage = state.gamePossessed ? (wispInsideStone ? '石の中：自由飛行（Eでは解除できない）' : 'Eで旅人に戻る') : '味方の近くで E / 憑依・ナースで回復';
-    const who = ({ human: '旅人', beetle: 'スライム', wisp: 'ウィスプ', bird: '赤い鳥' })[p.form];
-    const objective = p.form === 'bird' ? '能力：矢印キーで飛行・Space長押しで向き固定' : p.form === 'beetle' ? '能力：約8マス高くジャンプ' : p.form === 'wisp' ? '能力：石を通過。石の中では自由飛行' : p.form === 'mage' ? '能力：Spaceで周囲（左右3マス・上3マス）の攻撃を跳ね返す' : '目的：敵に憑依して道を切り開こう';
+        state.gameMessage = state.gamePossessed ? (wispInsidePhaseSurface ? 'すり抜け地形の中：自由飛行（Eでは解除できない）' : 'Eで旅人に戻る') : '味方の近くで E / 憑依・ナースで回復';
+    const who = ({ human: '旅人', beetle: 'スライム', wisp: 'ウィスプ', bird: '赤い鳥', mage: '魔導士' })[p.form] || p.form;
+    const objective = ability.description ? `能力：${ability.description}` : '目的：敵に憑依して道を切り開こう';
     msg((state.gameWon ? 'ステージクリア！' : '操作キャラ：' + who + '　｜　' + objective + '　｜　' + state.gameMessage));
 }
 

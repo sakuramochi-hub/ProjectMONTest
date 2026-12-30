@@ -1,3 +1,7 @@
+import { resolveSpriteAnimationBinding, resolveSpriteFrameSequence, inferSpriteAnimationName, calculateSpriteDisplayRect } from '../core/sprite-animation.js';
+import { getActorAbility } from '../core/actor-abilities.js';
+import { getObjectSpec } from '../core/object-catalog.js';
+import { createSpritePaletteCanvas, getSpritePalette, getSpritePaletteCacheKey } from '../core/sprite-palette.js';
 import { createGameArt } from './game-art.js';
 
 /** Canvas rendering for the current game frame and HUD. */
@@ -7,6 +11,146 @@ export function createGameRenderer(dependencies) {
     drawArmorBoss, drawDragonBoss, gameRect, drawSheetGhost, drawMage,
     drawRoundEnemy, drawBatEnemy, drawCityLayer
   } = createGameArt({ state, GAME_W, dragonBossSprite });
+
+  function getAssetImage(id) {
+    return id ? state.gameAssetImages?.[id] : null;
+  }
+
+  function getSpriteImage(assetId, paletteId) {
+    const image = getAssetImage(assetId);
+    if (!image?.complete || !image.naturalWidth || !paletteId) return image;
+    const palette = getSpritePalette(state.gameSpritePalettes, paletteId);
+    if (!palette?.replacements?.length) return image;
+    const key = getSpritePaletteCacheKey(assetId, palette);
+    if (!key) return image;
+    state.gamePaletteImages = state.gamePaletteImages || {};
+    const cached = state.gamePaletteImages[key];
+    if (cached?.source === image.src && cached.canvas) return cached.canvas;
+    const canvas = createSpritePaletteCanvas(image, palette.replacements);
+    if (!canvas) return image;
+    state.gamePaletteImages[key] = { source: image.src, canvas };
+    return canvas;
+  }
+
+  function drawTileLayer(tiles) {
+    for (const tile of (tiles || [])) {
+      const image = getAssetImage(tile.assetId);
+      if (!image?.complete || !image.naturalWidth) continue;
+      const tilemap = state.stage?.tilemap || {};
+      const tilesetId = tilemap.tilesetId || state.projectSettings?.defaultTilesetId;
+      const sharedTileSet = state.projectSettings?.tilesets?.[tilesetId] || {};
+      const tw = Math.max(1, Number(sharedTileSet.tileWidth || tilemap.tileWidth) || 40), th = Math.max(1, Number(sharedTileSet.tileHeight || tilemap.tileHeight) || 40);
+      const columns = Math.max(1, Math.floor(image.naturalWidth / tw));
+      const sx = (tile.index % columns) * tw, sy = Math.floor(tile.index / columns) * th;
+      state.ctx.drawImage(image, sx, sy, tw, th, tile.x - state.gameCamera, tile.y, tile.w, tile.h);
+      if (tile.hazard) {
+        state.ctx.save(); state.ctx.globalAlpha = .22; state.ctx.fillStyle = '#ff365c';
+        state.ctx.fillRect(tile.x - state.gameCamera, tile.y, tile.w, tile.h); state.ctx.restore();
+      }
+    }
+  }
+
+  // Draw legacy object blocks from one shared routine so reflected blocks retain
+  // exactly the same visual recipe as the source object.
+  function drawLegacyBlockVisual(ctx, x, y, w, h, type) {
+    if (type === 'iceBlock') {
+      ctx.fillStyle = '#8fe7f4'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.fillStyle = '#efffff'; ctx.fillRect(x + 5, y + 5, w - 10, 4);
+      ctx.fillStyle = '#b9f5ff'; ctx.fillRect(x + w * .58, y + 13, 4, Math.max(4, h - 19));
+      ctx.fillStyle = '#54bfd8'; ctx.fillRect(x + 7, y + h - 7, w - 14, 3);
+    } else if (type === 'bossWall') {
+      for (let yy = y; yy < y + h; yy += CELL) for (let xx = x; xx < x + w; xx += CELL) {
+        ctx.fillStyle = '#34495b'; ctx.fillRect(xx + 1, yy + 1, CELL - 2, CELL - 2);
+        ctx.fillStyle = '#829aa9'; ctx.fillRect(xx + 4, yy + 4, CELL - 8, 4);
+        ctx.fillStyle = '#40596d'; ctx.fillRect(xx + 4, yy + 10, CELL - 8, CELL - 15);
+        ctx.fillStyle = '#b2c3cb'; ctx.fillRect(xx + 7, yy + 8, 4, 4); ctx.fillRect(xx + CELL - 11, yy + 8, 4, 4);
+        ctx.fillStyle = '#1e2d3a'; ctx.fillRect(xx + 4, yy + CELL - 7, CELL - 8, 3);
+      }
+    } else {
+      ctx.fillStyle = '#8b909e'; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#b9c0c9'; ctx.fillRect(x + 5, y + 5, w - 10, h - 10);
+      ctx.fillStyle = '#747d8b'; ctx.fillRect(x + 10, y + 17, 8, 5);
+    }
+  }
+
+  function drawReflectedTerrainShot(shot) {
+    const visual = shot.visual || null;
+    const width = Math.max(1, Number(visual?.width || shot.w) || shot.r * 2);
+    const height = Math.max(1, Number(visual?.height || shot.h) || shot.r * 2);
+    const sx = shot.x - state.gameCamera;
+    state.ctx.save();
+    state.ctx.translate(sx, shot.y);
+    state.ctx.rotate(Math.atan2(shot.vy || 0, shot.vx || 1) * .25);
+    state.ctx.shadowColor = 'rgba(160,225,255,.45)';
+    state.ctx.shadowBlur = 8;
+
+    if (visual?.kind === 'tile') {
+      const image = getAssetImage(visual.assetId);
+      const tw = Math.max(1, Number(visual.tileWidth) || 40);
+      const th = Math.max(1, Number(visual.tileHeight) || 40);
+      if (image?.complete && image.naturalWidth && image.naturalHeight) {
+        const columns = Math.max(1, Math.floor(image.naturalWidth / tw));
+        const index = Math.max(0, Number(visual.index) || 0);
+        const cropX = (index % columns) * tw;
+        const cropY = Math.floor(index / columns) * th;
+        state.ctx.drawImage(image, cropX, cropY, tw, th, -width / 2, -height / 2, width, height);
+      } else {
+        // Missing-source fallback remains neutral; never substitute the legacy ice appearance.
+        state.ctx.fillStyle = '#8995a5';
+        state.ctx.fillRect(-width / 2, -height / 2, width, height);
+        state.ctx.strokeStyle = '#dce4ec';
+        state.ctx.lineWidth = 2;
+        state.ctx.strokeRect(-width / 2, -height / 2, width, height);
+      }
+    } else if (visual?.kind === 'legacy-block') {
+      drawLegacyBlockVisual(state.ctx, -width / 2, -height / 2, width, height, visual.objectType);
+    } else {
+      state.ctx.fillStyle = '#8995a5';
+      state.ctx.fillRect(-width / 2, -height / 2, width, height);
+    }
+    state.ctx.restore();
+  }
+
+  function drawCustomSprite(actor, x, y, w, h, facing = 1, vx = 0, vy = 0, onGround = false, actorState = null) {
+    const previousAnimation = actorState?.spriteAnimationActor === actor
+      ? actorState.spriteAnimationState
+      : null;
+    const animationName = inferSpriteAnimationName(vx, vy, onGround, previousAnimation);
+    if (actorState) {
+      actorState.spriteAnimationActor = actor;
+      actorState.spriteAnimationState = animationName;
+    }
+    const config = state.gameSprites?.[actor];
+    if (!config) return false;
+    const binding = resolveSpriteAnimationBinding(config, animationName);
+    const paletteId = getSpritePalette(state.gameSpritePalettes, actorState?.spritePaletteId)?.id
+      || getSpritePalette(state.gameSpritePalettes, config.defaultPaletteId)?.id
+      || null;
+    const image = binding && getAssetImage(binding.assetId);
+    if (!image?.complete || !image.naturalWidth) return false;
+    const renderedImage = getSpriteImage(binding.assetId, paletteId) || image;
+    const fw = Math.max(1, Number(binding.frameWidth) || 40);
+    const fh = Math.max(1, Number(binding.frameHeight) || 46);
+    const columns = Math.max(1, Math.floor(image.naturalWidth / fw));
+    const frames = resolveSpriteFrameSequence(binding, image.naturalWidth, image.naturalHeight);
+    const fps = Math.max(1, Number(binding.frameRate) || 8);
+    const frame = Math.max(0, Number(frames[Math.floor(Date.now() / (1000 / fps)) % frames.length]) || 0);
+    const sx = (frame % columns) * fw;
+    const sy = Math.floor(frame / columns) * fh;
+    // Every actor uses the same source-pixel × displayScale sizing rule.
+    // The physics box is only a bottom-center anchor, never a sizing rule.
+    const rect = calculateSpriteDisplayRect(x, y, w, h, fw, fh, config.displayScale ?? 1);
+    state.ctx.save();
+    if (facing < 0) {
+      state.ctx.translate(rect.x + rect.width, rect.y);
+      state.ctx.scale(-1, 1);
+      state.ctx.drawImage(renderedImage, sx, sy, fw, fh, 0, 0, rect.width, rect.height);
+    } else {
+      state.ctx.drawImage(renderedImage, sx, sy, fw, fh, rect.x, rect.y, rect.width, rect.height);
+    }
+    state.ctx.restore();
+    return true;
+  }
 
 function drawGame() {
     if (!state.test || !state.gamePlayer)
@@ -27,6 +171,29 @@ function drawGame() {
     state.ctx.fillRect(690, 205, 104, 5);
     state.ctx.fillRect(720, 197, 70, 5);
     drawCityLayer(482, 190, .12, 11, ['#70899d', '#788fa1', '#687f94', '#8296a6']);
+    const backgroundConfig = state.gameSettings?.background || {};
+    const backgroundImage = getAssetImage(backgroundConfig.assetId);
+    if (backgroundImage?.complete && backgroundImage.naturalWidth) {
+        const parallaxX = Math.max(0, Number(backgroundConfig.scrollX ?? .18));
+        const parallaxY = Math.max(0, Number(backgroundConfig.scrollY ?? 0));
+        const fit = backgroundConfig.fit || 'cover';
+        const scale = fit === 'stretch' ? 1 : fit === 'contain'
+            ? Math.min(GAME_W / backgroundImage.naturalWidth, GAME_H / backgroundImage.naturalHeight)
+            : Math.max(GAME_W / backgroundImage.naturalWidth, GAME_H / backgroundImage.naturalHeight);
+        const drawWidth = fit === 'stretch' ? GAME_W : backgroundImage.naturalWidth * scale;
+        const drawHeight = fit === 'stretch' ? GAME_H : backgroundImage.naturalHeight * scale;
+        const offsetX = -(state.gameCamera * parallaxX % drawWidth);
+        const offsetY = -(state.gameCamera * parallaxY % drawHeight);
+        state.ctx.save();
+        state.ctx.globalAlpha = 1;
+        for (let x = offsetX - drawWidth; x < GAME_W; x += drawWidth) {
+            for (let y = offsetY - drawHeight; y < GAME_H; y += drawHeight) {
+                state.ctx.drawImage(backgroundImage, x, y, drawWidth, drawHeight);
+            }
+        }
+        state.ctx.restore();
+    }
+    drawTileLayer((state.gameTiles || []).filter(tile => tile.depth === 'background'));
     for (const door of state.gameBossDoors)
         if (door.active) {
             const x = door.x - state.gameCamera, y = door.y, w = door.w, h = door.h;
@@ -64,6 +231,7 @@ function drawGame() {
         for (let x = a[0] + 12; x < a[0] + a[2]; x += 38)
             gameRect(x, a[1] + 17, 20, 5, '#916b4b');
     }
+    drawTileLayer((state.gameTiles || []).filter(tile => !tile.depth || tile.depth === 'ground'));
     for (const item of state.gamePickups)
         if (item.alive) {
             const sx = item.x - state.gameCamera, sy = item.y;
@@ -127,30 +295,8 @@ function drawGame() {
         state.ctx.restore();
     }
     for (const b of state.gameBlocks)
-        if (!b.broken) {
-            if (b.type === 'iceBlock') {
-                gameRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#8fe7f4');
-                gameRect(b.x + 5, b.y + 5, b.w - 10, 4, '#efffff');
-                gameRect(b.x + b.w * .58, b.y + 13, 4, Math.max(4, b.h - 19), '#b9f5ff');
-                gameRect(b.x + 7, b.y + b.h - 7, b.w - 14, 3, '#54bfd8');
-            }
-            else if (b.type === 'bossWall') {
-                for (let yy = b.y; yy < b.y + b.h; yy += CELL)
-                    for (let xx = b.x; xx < b.x + b.w; xx += CELL) {
-                        gameRect(xx + 1, yy + 1, CELL - 2, CELL - 2, '#34495b');
-                        gameRect(xx + 4, yy + 4, CELL - 8, 4, '#829aa9');
-                        gameRect(xx + 4, yy + 10, CELL - 8, CELL - 15, '#40596d');
-                        gameRect(xx + 7, yy + 8, 4, 4, '#b2c3cb');
-                        gameRect(xx + CELL - 11, yy + 8, 4, 4, '#b2c3cb');
-                        gameRect(xx + 4, yy + CELL - 7, CELL - 8, 3, '#1e2d3a');
-                    }
-            }
-            else {
-                gameRect(b.x, b.y, b.w, b.h, '#8b909e');
-                gameRect(b.x + 5, b.y + 5, b.w - 10, b.h - 10, '#b9c0c9');
-                gameRect(b.x + 10, b.y + 17, 8, 5, '#747d8b');
-            }
-        }
+        if (!b.broken)
+            drawLegacyBlockVisual(state.ctx, b.x - state.gameCamera, b.y, b.w, b.h, b.type);
     gameRect(state.gameGoal.x, state.gameGoal.y, state.gameGoal.w, state.gameGoal.h, '#66506e');
     gameRect(state.gameGoal.x + 9, state.gameGoal.y + 12, state.gameGoal.w - 18, state.gameGoal.h - 12, '#f5d77b');
     gameRect(state.gameGoal.x + 20, state.gameGoal.y + 26, 15, state.gameGoal.h - 26, '#a97b45');
@@ -166,16 +312,20 @@ function drawGame() {
             }
             if (isBossType(e.type) && e.dying)
                 state.ctx.globalAlpha = Math.floor(e.deathTimer / 6) % 2 ? .18 : .95;
-            if (['beetle', 'wisp', 'bird', 'mage'].includes(e.type)) {
+            if (getObjectSpec(e.type)?.possessable === true) {
                 state.ctx.shadowColor = 'rgba(255,224,92,.9)';
                 state.ctx.shadowBlur = 13;
             }
-            if (e.type === 'armorBoss') {
-                const armorAlpha = state.ctx.globalAlpha;
-                if (e.armorInvuln > 0 && Math.floor(e.armorInvuln / 6) % 2 === 0)
-                    state.ctx.globalAlpha = armorAlpha * .38;
+            const actorAlpha = state.ctx.globalAlpha;
+            const armorBlink = e.type === 'armorBoss' && e.armorInvuln > 0 && Math.floor(e.armorInvuln / 6) % 2 === 0;
+            if (armorBlink) state.ctx.globalAlpha = actorAlpha * .38;
+            const customEnemySprite = drawCustomSprite(e.type, x, y, e.w, e.h, e.facing || e.dir || 1, e.vx || 0, e.vy || 0, !!e.onGround, e);
+            if (customEnemySprite) state.ctx.globalAlpha = actorAlpha;
+            if (!customEnemySprite && e.type === 'armorBoss') {
+                // Apply the same invulnerability flash to the built-in armor art
+                // and custom sprites, then restore alpha before drawing its HUD.
                 drawArmorBoss(x, y, e.w, e.h, e.facing || -1);
-                state.ctx.globalAlpha = armorAlpha;
+                state.ctx.globalAlpha = actorAlpha;
                 state.ctx.fillStyle = '#1b2b39';
                 state.ctx.fillRect(x + 12, y - 22, e.w - 24, 8);
                 state.ctx.fillStyle = '#ef5960';
@@ -186,7 +336,7 @@ function drawGame() {
                 state.ctx.fillText('アーマー  ' + e.hp + ' / 5', x + e.w / 2, y - 27);
                 state.ctx.textAlign = 'left';
             }
-            else if (e.type === 'bird') {
+            else if (!customEnemySprite && e.type === 'bird') {
                 state.ctx.fillStyle = '#d84f54';
                 state.ctx.beginPath();
                 state.ctx.ellipse(x + 20, y + 18, 16, 12, 0, 0, 7);
@@ -207,7 +357,7 @@ function drawGame() {
                 state.ctx.fillStyle = '#372c42';
                 state.ctx.fillRect(x + 27, y + 14, 2, 2);
             }
-            else if (e.type === 'drone') {
+            else if (!customEnemySprite && e.type === 'drone') {
                 state.ctx.fillStyle = '#aab6ba';
                 state.ctx.strokeStyle = '#435660';
                 state.ctx.lineWidth = 2;
@@ -224,7 +374,7 @@ function drawGame() {
                 state.ctx.arc(x + 12, y + 12, 3, 0, Math.PI * 2);
                 state.ctx.fill();
             }
-            else if (e.type === 'redDrone') {
+            else if (!customEnemySprite && e.type === 'redDrone') {
                 state.ctx.save();
                 state.ctx.shadowColor = '#ff575e';
                 state.ctx.shadowBlur = 10;
@@ -249,7 +399,7 @@ function drawGame() {
                 state.ctx.fillRect(x + e.w - 1, y + e.h / 2 - 3, 5, 6);
                 state.ctx.restore();
             }
-            else if (e.type === 'dragonBoss') {
+            else if (!customEnemySprite && e.type === 'dragonBoss') {
                 drawDragonBoss(x, y, e.w, e.h, e.facing || -1, e.phase, e.hp <= 6, e.phaseTransition || 0);
                 if (!e.dying && e.phaseTwo && e.iceStage === 'destroyCharge') {
                     const charge = Math.min(1, (e.chargeTimer || 0) / 300), pulse = 1 + Math.sin((e.chargeTimer || 0) * .22) * .16, orbX = x + e.w * ((e.facing || -1) < 0 ? .22 : .78), orbY = y + e.h * .43, orbR = (5 + charge * 13) * pulse;
@@ -297,7 +447,7 @@ function drawGame() {
                     state.ctx.textAlign = 'left';
                 }
             }
-            else if (e.type === 'boss') {
+            else if (!customEnemySprite && e.type === 'boss') {
                 state.ctx.save();
                 state.ctx.shadowColor = '#f25361';
                 state.ctx.shadowBlur = 12;
@@ -386,7 +536,7 @@ function drawGame() {
                 }
                 state.ctx.restore();
             }
-            else if (e.type === 'bigDrone') {
+            else if (!customEnemySprite && e.type === 'bigDrone') {
                 state.ctx.fillStyle = '#374957';
                 state.ctx.strokeStyle = '#1d2d39';
                 state.ctx.lineWidth = 5;
@@ -431,7 +581,7 @@ function drawGame() {
                 state.ctx.fillText('' + e.hp + '/3', x + e.w / 2, y - 18);
                 state.ctx.textAlign = 'left';
             }
-            else if (e.type === 'beetle') {
+            else if (!customEnemySprite && e.type === 'beetle') {
                 state.ctx.fillStyle = '#a6c96a';
                 state.ctx.strokeStyle = '#78964d';
                 state.ctx.lineWidth = 1;
@@ -445,15 +595,15 @@ function drawGame() {
                 state.ctx.arc(x + 24, y + 22, 1.6, 0, Math.PI * 2);
                 state.ctx.fill();
             }
-            else if (e.type === 'wisp')
+            else if (!customEnemySprite && e.type === 'wisp')
                 drawSheetGhost(x, y, e.w, e.h);
-            else if (e.type === 'mage')
+            else if (!customEnemySprite && e.type === 'mage')
                 drawMage(x, y, e.w, e.h, e.facing, -1);
-            else if (e.type === 'bat')
+            else if (!customEnemySprite && e.type === 'bat')
                 drawBatEnemy(x, y, e.w, e.h, e.dir);
-            else if (['rabbit', 'archer', 'witch'].includes(e.type))
+            else if (!customEnemySprite && ['rabbit', 'archer', 'witch'].includes(e.type))
                 drawRoundEnemy(x, y, e.type, e.facing ?? -1);
-            else if (e.type === 'enemySlime') {
+            else if (!customEnemySprite && e.type === 'enemySlime') {
                 state.ctx.fillStyle = '#252a33';
                 state.ctx.strokeStyle = '#10141b';
                 state.ctx.lineWidth = 2;
@@ -664,26 +814,11 @@ function drawGame() {
         }
     }
     for (const shot of state.gameShots) {
-        if (shot.kind === 'reflectedIceBlock') {
-            const sx = shot.x - state.gameCamera;
-            state.ctx.save();
-            state.ctx.translate(sx, shot.y);
-            state.ctx.rotate(Math.atan2(shot.vy, shot.vx) * .25);
-            state.ctx.shadowColor = '#79e7fa';
-            state.ctx.shadowBlur = 15;
-            state.ctx.fillStyle = '#83e3f3';
-            state.ctx.strokeStyle = '#e5fcff';
-            state.ctx.lineWidth = 3;
-            state.ctx.fillRect(-shot.r, -shot.r, shot.r * 2, shot.r * 2);
-            state.ctx.strokeRect(-shot.r, -shot.r, shot.r * 2, shot.r * 2);
-            state.ctx.fillStyle = '#dffcff';
-            state.ctx.fillRect(-shot.r + 5, -shot.r + 5, shot.r * .8, 4);
-            state.ctx.fillStyle = '#55bfd8';
-            state.ctx.fillRect(2, 0, 4, shot.r);
-            state.ctx.restore();
+        if (shot.kind === 'reflectedIceBlock' || shot.kind === 'reflectedTerrain') {
+            drawReflectedTerrainShot(shot);
             continue;
         }
-        const aqua = shot.kind === 'reflectedIcicle', destroyer = shot.kind === 'reflectedDestroyer', stone = shot.kind === 'reflectedStone', ice = shot.kind === 'reflectedIceBlock';
+        const aqua = shot.kind === 'reflectedIcicle', destroyer = shot.kind === 'reflectedDestroyer', stone = shot.kind === 'reflectedStone', ice = shot.kind === 'reflectedIceBlock' || shot.kind === 'reflectedTerrain';
         for (let i = shot.trail.length - 1; i >= 0; i--) {
             const t = shot.trail[i], fade = 1 - i / (shot.trail.length + 1);
             state.ctx.globalAlpha = .16 + .42 * fade;
@@ -708,7 +843,9 @@ function drawGame() {
     }
     const p = state.gamePlayer, px = p.x - state.gameCamera, py = p.y;
     state.ctx.globalAlpha = p.invuln > 0 && Math.floor(p.invuln / 5) % 2 === 0 ? .35 : 1;
-    if (p.form === 'bird') {
+    const playerActor = p.form === 'human' ? 'player' : p.form;
+    const customPlayerSprite = drawCustomSprite(playerActor, px, py, p.w, p.h, p.facing, p.vx || 0, p.vy || 0, !!p.onGround, p);
+    if (!customPlayerSprite && p.form === 'bird') {
         state.ctx.save();
         state.ctx.translate(px + p.w / 2, py + p.h / 2);
         if (p.facing < 0)
@@ -734,7 +871,7 @@ function drawGame() {
         state.ctx.fillRect(8, -5, 2, 2);
         state.ctx.restore();
     }
-    else if (p.form === 'human') {
+    else if (!customPlayerSprite && p.form === 'human') {
         state.ctx.fillStyle = '#e4a36e';
         state.ctx.fillRect(px + 7, py, 17, 16);
         state.ctx.fillStyle = '#3156a5';
@@ -745,7 +882,7 @@ function drawGame() {
         state.ctx.fillStyle = '#5b352b';
         state.ctx.fillRect(px + 5, py - 3, 19, 7);
     }
-    else if (p.form === 'beetle') {
+    else if (!customPlayerSprite && p.form === 'beetle') {
         state.ctx.fillStyle = '#a6c96a';
         state.ctx.strokeStyle = '#78964d';
         state.ctx.lineWidth = 1;
@@ -759,9 +896,9 @@ function drawGame() {
         state.ctx.arc(px + p.w * .68, py + 29, 1.5, 0, Math.PI * 2);
         state.ctx.fill();
     }
-    else if (p.form === 'wisp')
+    else if (!customPlayerSprite && p.form === 'wisp')
         drawSheetGhost(px, py, p.w, p.h);
-    else if (p.form === 'mage')
+    else if (!customPlayerSprite && p.form === 'mage')
         drawMage(px, py, p.w, p.h, p.facing, p.shieldTimer || 0);
     if (p.healFlash > 0 && Math.floor(p.healFlash / 6) % 2 === 0) {
         state.ctx.save();
@@ -781,20 +918,15 @@ function drawGame() {
         state.ctx.stroke();
         state.ctx.restore();
     }
-    if (state.gamePossessed) {
-        state.ctx.strokeStyle = '#ffe66d';
-        state.ctx.lineWidth = 3;
-        state.ctx.beginPath();
-        state.ctx.arc(px + 15, py + 22, 27 + Math.sin(Date.now() / 120) * 3, 0, 7);
-        state.ctx.stroke();
-    }
     state.ctx.globalAlpha = 1;
+    drawTileLayer((state.gameTiles || []).filter(tile => tile.depth === 'foreground'));
     state.ctx.fillStyle = '#19324b';
     state.ctx.font = 'bold 16px sans-serif';
     state.ctx.fillText(state.gameStageTitle, 22, 32);
     state.ctx.fillStyle = '#19324b';
     state.ctx.font = '13px sans-serif';
-    state.ctx.fillText(state.gamePlayer.form === 'bird' ? '赤い鳥：矢印キーで飛行・Space長押しで向き固定' : state.gamePlayer.form === 'mage' ? '魔導士：Spaceで周囲（左右3マス・上3マス）の攻撃を跳ね返す' : '憑依の力で突破しよう', 22, 53);
+    const hudAbility = getActorAbility(state.gameActorAbilities, state.gamePlayer.form);
+    state.ctx.fillText(hudAbility.description ? `${state.gamePlayer.form}：${hudAbility.description}` : '憑依の力で突破しよう', 22, 53);
     state.ctx.fillStyle = '#19324b';
     state.ctx.fillRect(22, 68, 180, 7);
     state.ctx.fillStyle = '#f5c85c';
@@ -837,6 +969,39 @@ function drawGame() {
         state.ctx.font = '20px sans-serif';
         state.ctx.fillText(state.gameCampaignComplete ? 'すべてのステージをクリアしました！' : '憑依の力で遺跡を突破した！', GAME_W / 2, GAME_H / 2 + 30);
         state.ctx.textAlign = 'left';
+    }
+    if (state.gameDialogue?.active) {
+        const line = state.gameDialogue.lines[state.gameDialogue.index] || {};
+        state.ctx.save();
+        state.ctx.fillStyle = 'rgba(5,12,25,.68)';
+        state.ctx.fillRect(0, 0, GAME_W, GAME_H);
+        state.ctx.fillStyle = 'rgba(15,28,49,.96)';
+        state.ctx.strokeStyle = '#c4d9f0';
+        state.ctx.lineWidth = 2;
+        state.ctx.beginPath();
+        state.ctx.roundRect(28, GAME_H - 158, GAME_W - 56, 130, 12);
+        state.ctx.fill(); state.ctx.stroke();
+        const portrait = getAssetImage(line.portraitAssetId);
+        if (portrait?.complete && portrait.naturalWidth) state.ctx.drawImage(portrait, 48, GAME_H - 146, 96, 104);
+        state.ctx.fillStyle = '#f4d478';
+        state.ctx.font = 'bold 18px sans-serif';
+        state.ctx.fillText(line.speaker || '', portrait?.complete ? 160 : 54, GAME_H - 120);
+        state.ctx.fillStyle = '#f5f7fb';
+        state.ctx.font = '18px sans-serif';
+        const text = String(line.text || ' ');
+        const maxWidth = GAME_W - (portrait?.complete ? 205 : 108);
+        let row = '', rowY = GAME_H - 88;
+        for (const char of text) {
+            const candidate = row + char;
+            if (state.ctx.measureText(candidate).width > maxWidth) { state.ctx.fillText(row, portrait?.complete ? 160 : 54, rowY); row = char; rowY += 25; }
+            else row = candidate;
+        }
+        state.ctx.fillText(row, portrait?.complete ? 160 : 54, rowY);
+        state.ctx.fillStyle = '#b8c7df';
+        state.ctx.font = '12px sans-serif';
+        state.ctx.textAlign = 'right';
+        state.ctx.fillText('Space / Enter / クリックで次へ', GAME_W - 48, GAME_H - 43);
+        state.ctx.restore();
     }
 }
 

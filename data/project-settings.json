@@ -1,0 +1,597 @@
+{
+  "format": "action-editor-project-settings",
+  "version": 1,
+  "assets": [
+    {
+      "id": "builtin-hero-traveler",
+      "name": "default-hero.png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "width": 160,
+      "height": 92,
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABcCAYAAADpn75PAAAFV0lEQVR42u2dT2gTQRjFv9UWA4p6UBBSC2nEKiiNf3oo1BJF0JOIeBBFilS8ieBVUQQ9CaJ4K0oRKXgQkd4EKUWEHlqlRUUrxoDakxctCpUe1kPdbRI3yW46O/Nm834gNEmLL++bb2Z2s9knQgghhBBCCCEaccL8Uroj53auXZCdbesCX3/z7af/88xcq8x+nnJoLf0LQwsLTEz6F2kAlgoh0aF/DQ7AzrUL4p4/t7Ru3x2s+buzLDD9i3MJnplrDTSOBaZ/sQ3AL6OvRURkfnwaflpHKzD9UzgDztw7Uy7s7BCEabYUmP4l8CjYhgLTv2BWqBBcKZrQv1hnwPcvpsoeb+/Lycitc9J5dgjuHJtX3CMXB2E00b+IA3B06p2Tnmt1PTHb+3LQXYVWYPqnaAZcaNtQ9bUdh28aM8yWAtO/BgZguiPn1vudt5MT8uh6/t+jvCsisu/kbYcFDudfMzdIqBlw9fGD8vvxc0jTbGiQsP4tasz770eHRtP+RVqCq3XBkjgzIDcIyjKL6l+kAfhy7H7g899ePoQusOkGqecfio8m/As1AL3u6M0P1DWxdGrXfcSJ2iCN+IfUIHH61xJFWG9+QNbPf/jv9fV7u/0OWnoTY9AF1tkg9fzzC21Rg6jyLxEfxaE3SFhOXB4rey/N4F/Nj+Kyp/pdIQ1D/2KaAd9OTpRvXvd2+xtYnZ2bPdXv2nB5E/3TtARfPbTK//nasz9NX2D6F8MA/JHaJiITAc+JHD22WUREnj75ygLTP/0zIIJxNhe4Gf0LNQCRly0bCkz/ljEAUz1dIrJ4qbZ3CN7WexrKGOQC0z+NS7CJfZUNBaZ/igZgmE7JZrJSKBYg7z5g8siS/ikYgNlMtuxxoVgIfJ4Fpn9KBmBh+IGT7si5q48ftGIJQyuwTf6lerpkfnw60MM4/Qv1rTjUa+0Kww+c+fFpWZneCF1cG/wz5WHdJdibapEvLUe+GDWMf/1bvpc9nhSREdF3tU6pf5VarhQtOgpGLTA6k5/mjPvneahbS6QBGNipRfMdbLu+kSJOM+jW0qKiU012cBL0oZxyCdKR7si5cTZwi4ruQOlgW/U18xaBt6olNam1t+atjgkhhBBCCCGEEEIIIYTAk4i0TOqzV98K9iAxSaLSMqnPPn2JSMukPnv1JSItk/rs1ZeYtEzqs1NfYtIyqc9OfTwKJkZJfFom9WHrS2RaJvXZoy8RaZnUZ68+a9Myi19elX1Zpjc/EEpf5d9l2vdom3FQ0zJN6lOSlolOadiel/qj8x549TzUHab4a/SOG+VIN0jfrk0Z//U1By44sQ1AEey0R7J8rAkrRE17rKcPJayQ+pY5ANHTHtHTPNHDFE3oi3R/wKTc7V0npfu/KP4lYe+tbAZETHvMtO9xKotUTVtp2N4SY4KSlokSphjWP5UnppXeH9BU2iOJhnfU2ugs6x01q2hgpmUS/CW4EvQwwFr6EKB/MS3BusMAZz9POfvvL55U/XhjCE4fun+pni5pP7BbTPoX+WoYL7gu6Lmjxzb7gXYm+JHaBq2P/sU8A6KmUFIfrr6mSss0BbJ/3qX4sAchNoYBIunbeumMv8eifzEvwYgbe+rD1lfzRGLpecCw35YyEQYY5YQq9WHVN1FpmdRnn76ap2FsCQOs1439W76X/TuS0fthP2qcAUJ9Q82AyGGAlQOtFC8KCyUpCRWT9Y2UllmtwChUG2i2JhTpnJ1NXf6lJCsOhWoDjYk+uCjJikNIo+Qgi28LAxFWWO0/M5ExywLr3cLEWV8lJ6K5x8ItsIo6xllfLluaaGSTz20FIYQQQghJIn8Bz/2zInaSFlgAAAAASUVORK5CYII="
+    },
+    {
+      "id": "asset-ef01822a-5d91-4dbf-860d-c51d3ecece1c",
+      "name": "Terrain (16x16).png",
+      "type": "image",
+      "category": "tileset",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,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",
+      "width": 352,
+      "height": 176
+    },
+    {
+      "id": "asset-baa980bb-6f7b-4965-8a9b-e8106d59efb9",
+      "name": "Idle (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAgCAIAAAA9ljJjAAAAB3RJTUUH5QIHEygHsBNtaAAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAAEoUlEQVR4nO1cPa4UTQxccQAiiB4/EnoJCTExHIGEgACJIxAQICFSQhLOgDgET4RIBO8MxCQEhGiwMJhWd0+3t+3yTqNpOZjd+V7ZVS73zCy732HZ1772BVuHUxewr339z2sfsH3tC7haA3Z27ZZE4yystgnWLtHa2pXhtTpgRP7+h7cSmRb08u6LVxzDMgX0AJoCLRG6+HmVyYoE+ccF/8qhtm5cv33z3fOHD+7JO/SS3pSzV589lVN0LKf0i1NIZAicgmMAPCAFWqKA4idVJoCCJ/7a7KY7EMfPH99lamUHGtuHGP/lt4vqPmfHb6TwpQCSCKrP1Mq0KchZkD8HKGgHjFBIo1I4OTvQ44AelClwFBwlCpjeSZUJ0MdXotUBo79J/57iy6ePJbRMudFAAT1YSzFMASdR8PROpEyAPr4StT7kSPeAqkBZbK0HyhRjFKASoad3XmUC9PGVqPMxPYFyVHeFLfdAk8JIASpRwAY3qTIB+jhK1PmHZklTol++fpyd2loP2ilcKCxIidAb3LzKdCmg9wg9Be2AMRBfZzmWizcU8ky5zR5UKRAyBddPwS/tFBASoTe4mOaC8JeQGTaapz9gjHL376cxPND0wMcJ6IBech0nIaBJkVGottlCIcNnTSjsEqGnt91cPnZUxhd/Cdk9jebpPIOlJXL1pAiLIgnoJf8HdgKpNGnY8dMU0mmhQMdjKdbwWSW7RFWP8sQap1fTXD52VMYRP8uC8E+VAjsn9X/bPP0Bk/q4+uqA8cFx2qwQYINmO4RxwDIK1QGwUADhr3lUAC3Tq2muHHsp44i/4P3j4n/VLaLE10d3KModgt50dGeJf2b7XhyOAhR/rcHlgBlnYDplMnycf+wU+j9X4Q0gSyCbNFew2R40KIj09hQ4/ACPTqqM4KP9Y/S/asBoe8gqfn9+TiG5+bp8EgLKFCWFLIwUcPhQj06tjKSA+sdIQfWDS87ReILcsvsDKEDxY2ZgRmVSfPQMD1NQXcHS4OdIeZS0PB25EDi2fgSFAPwYfaZTRrLgdjcjhf4vmqVuvi1cPj+RoJcuOxCiBymgaF2lYHcnVCKoR7Piy8otd7YB5lkw+ujNkyaqQq1+mz5Dp2OC+3OP+xudDrbZg7L4LoWBNgRIBPXoWfJZdlp8Wfmx+sSYp0zkos+Aedoq5QNWTZChpwepTFvoQWqaAQpjxbtLBPVotX6ZrmrlyvpjzIPTx2KeVKUU89BNwOjKBF0mMe68TL4vw38rFDL89CI23ANHidD6VOsX8Ay/dE+j/gDzxOjTMM8AhcoVTBKU6NXQ7xMxPViK+3INhaMukiCJwjya1q9RRr874MwTqc+AedYGuPIMNpygW3pAD6oZfQcMKlGMPmPugbpTX3mkf+zm6XyKyOiaGOguqAcBFKD4MfrMqIwgx/jHhUL/u4iyZ2TEsjePrd6LgCaLpv4N4gfMgLK/xyKH4aP9Y/d/f8DkBxHZ+/++t29YXJykkBBwu/vR9e/6nBZ/4/p0bhHX7jLTS7NFo2oKKLhjil2f0+KvpdiUPq3/q1TjCts+qydQBYGCe6XY9TktfgNkU/r8AhiWEkVSOJQzAAAAAElFTkSuQmCC",
+      "width": 288,
+      "height": 32
+    },
+    {
+      "id": "asset-25c0e410-9467-4703-8b8c-a1fcbbaa2819",
+      "name": "Running (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAgCAIAAADL+uDSAAAAB3RJTUUH5QIHEy4H5knK7gAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAADkUlEQVR4nO1aO24VQRB84gBEEPGTkBMSYsdwBCcEBEgcgYAACZESknAGxCFsObTkgDMQkxAQoqVF26V+PTszPZ9e7/POqPW03+qp6tqZ3be7m0YbraHtbroDox12GwYarandpIEe3HuMSOxdLb53Owh9UgZyJUAnHn//glA4tPrs/UeOuhTe+NPQ53+7s4u0h/efPPr6DkGrau/dt2841C5LY/CXL55jC6dAECx2VaSI4cvOt+Dvhj5oCXt++HWmTIqAPesuAmV/jr9/focbOUpTxPD79n/oM8WmsOUJEMIsPopUlMKO37cAG9THaqDuBOh4CU5xeX4aI4BLvDu+dwFuvT5RA7kSmPZv02bBZQc88JcpwK3XJ/oU5k2AUxAsRwj+49MrTu2Bv0ABNqJP5jHelcC0X4bj63Hy6un37DMF7uka8RcuwHb0yfyRuAABAkFfURK6n2B8WqBVTrHmAmxWn7yB/AgAHPi0QID8PAkCtMoHrLMAG9cnM4W5EgAIn06/3OMQnxfKtFmq/xvXJ28gPwIyBcfPk6cUcgu2VwvkXYCN62OawpwIIAV3XeJzv8GkGt+7/0Of/Nt4VwLT9X2c6vG3oyMKpKbfdRZgGfw162MykCsBpAANFV3AXQuwZX1M3wN5E5DB93SMiagGX6D/fvhKmXXqYxqBPAhIQGX86eI1ol0j7wJ0xzcqQ0FbVK6Wntf1P/9BGWiEHJhAXb9Dv9MWAryahvcFAp/SLK4G7a6PXRkKWpb62FXqa9Doy1SVIOQgCRRpFBsnJT4WlEaWRAsY1EOfImWwHHookc7DoNpAszli1VUaGQuAcVKCAz9hoO5lqDCoqz6hMnxW2kBy3km7x8Ogu2wOVeCYQEVDkZxflXvCYI2KhoeEQaVGvFrkHm99wpsSuz5ZldIGVcrgAksbdGYEQg4+2kKgdCKT6YwClcI6GfTQ9elu0Jl7oOoE1epYYj34Qx/ZMk9hfgQY/PL8dPa5kS90fjOM8vhpVIFsB29MIZ0KTeBOy8zVTiGBn38XhnLKKVNCt1xeMFCIEHJrKbNMJElNta85Aa6GIo4wV3UKxYIvp0ZNZimwGrNCJU63/hPN34gopRqlZ0X4c5PEMY25YiCSVB1yIkuaVzU+G6ije1QKFqQI2WogOY90uaqM5uiVKwRRpFrwVRZ5Y9SrxkquLqPabIpSQQoM1N34TkLYsztdzQcqV123/wErP9J8ZMm2AwAAAABJRU5ErkJggg==",
+      "width": 192,
+      "height": 32
+    },
+    {
+      "id": "asset-e963bc5c-9e75-440e-94bd-ec5d2e37aa5a",
+      "name": "Jump (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAB3RJTUUH5QIHEy8Sko8fRAAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAAB20lEQVR4nMVWPUtDQRAM6UTQQq38Akljo4iNnaCNYCmChYUQ8A9Y2ImtpaB2gp0iWPgDjKQJCAkxChZik2AnFhEsJU6csCzvPt+D4DHF3t5l9mZ3c/dynT6P3H8GGB+dEnhWMwbAL5eujwUJIkxn9w8If4x8zjYmxqYnz/ZWV+bEgymcgqHijizBhsfK0x0xxyd+vtumk/DosCswR7v2afVT5fDiiEuHM4BmpF2v1sxtd6UnGohhJ/IUWcoIVMslMy0JjzVLgTYFL2GyPx5uMXb2AAkdUsxe+98fAbS5ag0QLvLL2uDlwCsr8XV+cXvThd6AKfyuLgikCGdEKiQbMNCsgFaAKTdkVDC/vEADOsRuNZ+1AT9EvH800ykQEYLWxgygPeLP+EfDoSY2TxvlunUVS8EEhK9rNol5ag3UwKUg6j1gDLCkZY8KoF8FgE1F0pgnIfzgyMGvCgWg87AtwNR/fGeABDXzALpeF/2xw2CAdCkyqU12begY4bso0fWaPRjAJcWigFulPTS7Ff5EWWqQaJuYAJ5eCnQR2WOQOgDZ8dRYG5+Z5Fsk+jLephzrJxXcSxrwvBV3AaxWGnkg3V0kCgCXfJ3DjCny/7gT8QEZ9W3q2RMcff+6/gWYOXT3ufgKfwAAAABJRU5ErkJggg==",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "asset-3024ad49-87ef-44d6-b94c-0804204ab878",
+      "name": "Falling (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAB3RJTUUH5QIHEzAucLptXQAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAACeUlEQVR4nNWYvyuFURjHb3dQUihMXEoWC8kii2KxWwwG5U9QDEpWymCxKRspg3+ALLfUvWEx2PzYMFxlFN/uc3t6Or/fc85NTs/wnB/3c87zfc45733f0s8/L6W/XkBqcQUw2D/M5uht29qCijUArGzm7IBNWSiq45vbZNExZBGoXDKVoYGRyuH6wvwEt6CKRu7tXlvlLvjcFV5oCjaFQFOQeeAh8pN9fzVYFZY/LgnE33q/UpIcwQ8NABQEoEfFvYVisAkUwTdvIZRG/UPxb2t1fRhts57pvriNZJyuGN8hkkxi7frSJo/toLszAKYUOGQKI99zjQJKZkxrdAAhAgXyPQ8ynkan3+0sK10RR9kmUDg/NAAC0WFqXc9XuzC+NCICyMK3HmIuD4tdJ52PdM4+j44vzltGveSj3XYK2853ywMNkErOJhxcdvRAYIVQpQERWyid78/A5NwUOdCJfX0MRHp9eyqegGS+TRsKl5Uge14ahckWbi/0xy4j3xAAxiFllD5ZVSaQR40mwLCQGPLy1QB4X8oJsP90VaR4hKbd7I4hO98cgKTwRcY6KSbpgQFk5LsCYCL9jEyC9MZCAWThW8+Arsfp2Bjs52aFDVWJLnQGcvFdt5A8XnCAax2yJh2OnCDiFsrC9/+VgJE2Es0+2gst3c0nrHS8fM+DTHl2vOxVYbof9wjTf1jZmJV8VP18r0JSHqORSNEZSOS7MoA3oP3eDvKr92WboRfDUl7HkkqgQm6Ly0Ag3D1FUAB44dDvZnmNJG4hN999OxfIgJEy2Hyr4i8ucQGk8P3fRlkM9wrowMXFkMJP/bjrlbDd/Axfp90Stpv/C84uAMkIAbVlAAAAAElFTkSuQmCC",
+      "width": 64,
+      "height": 32
+    },
+    {
+      "id": "asset-4762785f-5226-4b68-bd1d-104e5e9e3fc0",
+      "name": "6 - Jumpy_Lumpy_Idle (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAB3RJTUUH5AYWEwgdDoz1LwAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAAA6klEQVR4nO2TPwpCMQyHyxs8gZvwEPEcgkfwAooX8RiuXkhnJx28gDg4iX8KgVDSIbFpCWI+MjQP+ZGvqeH94wTrAbS4gDUuYI0LWOMC1riANS5gjQtY4wLWuIA1/yQwGvZYLUYpyxcJQOh4e8Cqq6HJ5wUg+nm/xYqH5fGKbRUHMjrko4ZWAKeHKwGHtFU6kOnzYvO7IGB9eaUH0up5bBZYecsgvJ642XS5aVu8BPb6JflSAc2Wm+aLnhAwm09OqylW8YOpmy8ViOm7viNfvhuwTT4jMNif4UDS8x+UUSGffaZslf0BauV/ACdqB6He+swoAAAAAElFTkSuQmCC",
+      "width": 64,
+      "height": 32
+    },
+    {
+      "id": "asset-23465ae8-12f7-494a-949d-c2efe2660bed",
+      "name": "6 - Jumpy_Lumpy_Jumping (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAABYlAAAWJQFJUiTwAAABEUlEQVRYhWNgGAWjYBSMdMBIrkZpEbn/yPynbx6RZRbJmmAWszatRxH/XRdIkUOItlxh2tn/f79+/P/368f/CtPO/o+7/h5FDD1kaGK5tIjcf2kRObgj0MVIcQQTqQ5JfPQPg41NjFhAVHxJi8j9R45zO0clBgYGBoZD++/hFPtdF0hUemAhwbFwgGwxPjFiAFkOgAE7RyWG+XKIWFReeIdkM4hKA0/fPGKEZTNclsPEGBiID36iHQADbGcQwYxuOTY1xACSCg1pEbn/3H69cP4vEyUMi79uKiapMCKrJER2BDIg1XIGBjLKAVyAHMspdsDXTcUMXzcVU2IE+ZURAwMkd8D4NK2ERsEoGAWjgJYAAMYKkxYoQm8hAAAAAElFTkSuQmCC",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "asset-daeee3e1-0500-4faa-8ce4-6dfa7de202f4",
+      "name": "6 - Jumpy_Lumpy_Falling (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAABYlAAAWJQFJUiTwAAABJUlEQVRYhWNgGAWjYBSMggEGjORqlBaR+4/Mf/rmEVlmkawJZjFr03oU8d91gWQ5hCTF0iJy/9EttnNUYji0/x6KQ0hxBNEKkS2/G6/CwMDAwKC88A5cHlmMVEcQ7QCFaWf///368b+0iNx/aRG5/3+/fsQqhp4+8AEmYi2H+T7x0T+4OIyNLsbatB4jkeICLMS6FAYO7b/H4Hz4IpyNS4xYQLIDcFlCqsUkO4DtzD2GXyZKKGJ2jkoM8+UQsQhLlGxn7jH8JtJcotLA0zePGL9uKmZgO3OPge3MPayWw8TYztxj+LqpmOhcQJQiWCJEDgX0EEGXI9YRJJUD3H69cP4vEyV46cfAACkZYaFD9RBAdgQyH9kSZDmqF0KjYBSMglEwrAEAreqetM8vvgYAAAAASUVORK5CYII=",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "asset-a131ef17-6330-4f11-ac8f-7c40e537a3ba",
+      "name": "10 - Blankey_Floating (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAIAAABVQOdyAAAAB3RJTUUH5AYWEy4culVGnQAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAABU0lEQVR4nO2ZPQ7CMAyFe0aOwdaBu7BwAM7GxMCISqVIUYkhv3afEe8pC0HYz/7cqg3TQkE1oQ38uwgALAIAiwDAIgCwCAAsAgCLAMBqAHA4nuOyM2Qnn/6rAATTz8c9Losy7Brk2X8ZQGI9KWPA8FsKuwY5918AkHGvVYNpg/z7BwNg/BwAGT3ubL8aqcGuQfK2kPE/kmUnALd5lgXETS33WoBl5Iz/0+W6rtYsWoC/AiiyjavDvUyhC7jefB8ARcCfAVgX0JSiD/D6k2DMIr5if8oAijWoTJA64KWaQfflqwI4dwvaZ4IsAMss6gAWJcBtT0GyNfAJQvmvia8AYNsg2azu2UwKyGMYnFDn/ssvYsFlMq1xZ/xFRl4H8aNifLf+q86CwtpW0nHqVKwhhtXqzk/4d3EcnYS1zuLKP/+QAYsAwCIAsAgALAIAiwDAIgCwXhsV9ezBwCi+AAAAAElFTkSuQmCC",
+      "width": 128,
+      "height": 32
+    },
+    {
+      "id": "asset-42c2cdb5-f167-4e6c-b916-cd5347266f07",
+      "name": "7 - Orchid_Owl_Flying (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAIAAABiouoDAAAAB3RJTUUH5AYWExMNug0u0QAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAABxElEQVR4nO1Yy03EQAxdUQOcQNACRVAE9IDEhTa2Ai7QBEdKoBXEgSNaLD3Jsuxk7HUmYrLykxVNJqvneS+ez2Z3KDSx++8BjI4yyEEZ5KAMclAGOThlgy7Pr2Vw59yjSZztmri6uEEc9SgIZpA8aEw+SuDh9unl/hUBKuqhK3dSOBTuS3i+278/ftg3QJ2yP/eGQc5U6GHy7inQ5h7kajP4U0x6pAQsGXovAS6/9NrGUoPGFxAhp8bX2yeFHDnd4gftFL5Bgwtw+UH++/ONBjEzOa55gzYhIDJ+Igc/XcHPt4sqaBMCIvwYP8jpChVodDBocAHBFCoRmJcu0psQ4PLLTQaLQ59tnk+ZroCO55SEgEgKZLERIZ82SPpid3re7HMHInXMbwsI/iFo5FLuq90mWUFyxNIXFYn3bEtG8ssKlSly0826A3JeLiK0rSlmjVACcrNgrl6YXHkUnw4qi60dy+965CzSroB05duZZdc4OdESKVR5zkXeoIOpIyVg1RU0bY0iR2Dpse1FJ2lO0xCQHr1KMSmgCzmnYMKjfA99MBtZwNqIflEcVsDaOOVPrl1QBjkogxyUQQ7KIAdlkIMyyMEf4w0BCkH/fB4AAAAASUVORK5CYII=",
+      "width": 96,
+      "height": 32
+    },
+    {
+      "id": "asset-69ebedb2-f7c2-44f5-8dd3-5e5141a4df50",
+      "name": "Flying_(32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAB3RJTUUH5AYeEQ41q1MG0gAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAABxklEQVR4nO1YsUoEMRBdDvQLtFFPLQ77+wFF7isEC5GzEAsbrz3lSosrtbNVtFA/QbRRUBC2trHUxsJK5HwyEMZsNplssqziPh7hXbL7NjOTzeUuGf1xJFVPIBR1AFWjDqBq1AFUDWkAO91djXHnUdjfHQDZPd9caIwVRqB/I7Git7G3vdYG6eNUexkkTf24wO5Qur89Nyofl8PhwvqZIj7yVBXOfbi/owKEztFHL23+yFzaRKdvvsvwzw2AigvxcPfE+4/7h6qloWILKZa/uwJaboRDcgT6i5YQx8pgU7VlwNs/7+WYnpj1ou8bHMtfr8DM5BwRemxw3rl+JHKdJUb5jRbE988mBjvX5/sbCI0dbf7gHlTCSIziYux9zlJE9zcsIVxEOzRaegbR+BjVL19Icf0NFaAvEQpXy5ClpWlJKhDX3xCAokqMsMSSIkT3t+1Ci0tdISvchdynUcyPHxJRekUM+c7bGAn35CdqSV5EAVgYHkCgvzuAl/3x0e0qbXwQXH8PRUGOv+RW76NEGXi9Om2kWyAE16KbJVFSESjlXIelXX+EMuTaCVEAJ60WmUJwXXCyUSH9UU9Tz+rK8W/+Vvm1+ALTpqLjRDDGWAAAAABJRU5ErkJggg==",
+      "width": 64,
+      "height": 32
+    },
+    {
+      "id": "asset-cee2ab72-0847-44b8-878a-e96e87eb199c",
+      "name": "Idle (32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAAgCAIAAAAaHeSiAAAAB3RJTUUH5wgIFRgQtxALEgAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAAD3ElEQVR4nO2av2sUQRTHFzn8A0Qrf4EoaCNCmmujVpJKhASM+AcoQsCgIFimECziP6BgIQQEDTZaJAoiCCkC9sKJ3YlgoZ2sjzyce8zOvPdmbt9mFm55LDu7M583+/3Oze7NXVXv63b08AlNFMsvf6v4y6YCQcMb1++srz3x4u/vXxCuCHXyUljz6z4MUM5gU4EQvvNhC4LC68/LLqZJYc2vezJAowZ3YAA09Ph4P+4G3O2Vye/FAOUM7sAA11yM1OmuG375A1QwuDMD6CBlisXyix2gWoPbFQiq4djE4QmE4XBBjCR1TPnW+rTIDxvcgQG0czgAhxvrEGcu34a9V0yd4jrg92WARg3uxgA8wOYPfmxDnLv3EPZesVh++QP0QMVuW29fueNLF89DDOYOwb5ZnH7bWHoJ+6ur83jgFcvkW+szPV8wmG7tCvRi8x3E8dOTzv3Z3Xx29iYEHDSLpfGbW6EDNDZFuJndTRFMZH/Pw8D3fjFSZzk7vrU+LfKFhQ5TA9w9wKtEH/m9GKCcwaYC1f8XWvFtQkwBFYri92WACmvRHRigeftPXSKg0S6/OT0WPkADBpsKRPnXlt5D3H/89flODQEHWMRwl+AgyQB6z0o+yiem8OCp+ihTZOuvMthUoBgfA7PAmQtza7CnSTMMyODzKYJwvT6pKfL4TXgVS9C6QLxGNLwzSXz6Y8v40UElH2piE159Hs7oA5XFFKI4vP4xiXyD7QQK8rGvXhbvOIlPNXo9v6zkQ83UTzA0aZJj+qyeuiKmiImv1D8mEfcJblegGJ+mwPDOQFHPh5oQICiGko+VoSFvMA9n9HFNmBSiODw/JpFvsJ1AQT6cwRTBgKuupsYA/NbovXfwfO9dJrZiEIQ7jqiPMkVQfL3+QYkqmsBOII1MDD8D7k7yfFctyWB3Utn/jBRt6R81mJ7n1dH0PsMDvfpYZ7yyAoGfgIz+06nCy8LAlXwxhZ3+lUag5nMeQi8Qn0LkK+E4vyGcPoo0fLqYELQwBtfrI6Yw0n9iMC9Q881NLxCfgufnwemyjrL/7td10WBvzUjkZ6RoUf+wwZ5AdNGk+f8Bsfd8Cp6vh9Mh7Akk9p8uBAbVj8E1fGUKI/0nBtsJxKcQDVbCvUg1INZcc1XkayBG+ld8evdsgHCK4+s4fSPne8/U0fA18Nim7H/21hbfTv8B/uz/fTyK/SPg0+64efLj6CctMs3FOiJfA2c2Tf/3nW+n/4DJeuzIyW+jL3j8ZuGWd3Xx6d3FvTrZBsz4XfD5eYOujk4m1b2VT4xpZrkZvwO+/IN/86mZ/USc8bvn/wN9vnKuxD5INwAAAABJRU5ErkJggg==",
+      "width": 160,
+      "height": 32
+    },
+    {
+      "id": "asset-6a2668bf-f5cb-4f95-bd70-9015ff1885c6",
+      "name": "Juhani Junkala [Chiptune Adventures] 1. Stage 1.wav",
+      "type": "audio",
+      "category": "bgm",
+      "mime": "audio/wav",
+      "size": 7259876,
+      "storage": "bundle",
+      "bundlePath": "./assets/audio/asset-6a2668bf-f5cb-4f95-bd70-9015ff1885c6.wav"
+    },
+    {
+      "id": "asset-7f3be1e2-adf4-4ff5-886b-75175cacbbf5",
+      "name": "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.wav",
+      "type": "audio",
+      "category": "bgm",
+      "mime": "audio/wav",
+      "size": 12654422,
+      "storage": "bundle",
+      "bundlePath": "./assets/audio/asset-7f3be1e2-adf4-4ff5-886b-75175cacbbf5.wav"
+    },
+    {
+      "id": "asset-9af070e8-1ae6-458a-98dc-d02b2e3025bc",
+      "name": "Juhani Junkala [Chiptune Adventures] 2. Stage2.wav",
+      "type": "audio",
+      "category": "bgm",
+      "mime": "audio/wav",
+      "size": 9898326,
+      "storage": "bundle",
+      "bundlePath": "./assets/audio/asset-9af070e8-1ae6-458a-98dc-d02b2e3025bc.wav"
+    },
+    {
+      "id": "asset-a633ee77-2882-4dfa-8ab6-cf706a08ad8e",
+      "name": "Running_(32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAgCAIAAADL+uDSAAAAB3RJTUUH5AYeES0j4S7E4gAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAADYklEQVR4nO1bsW4UMRA9IZQvIBUR6RAd4g8QpKahiRCiQKKjvC+gA4kvSJOePuUiykhBV3JtpEgUVyAKSrQMTBjmvPauPZ7xLbJHo5VPt/fmzfPY6/XuLfpmzTJssWsCzf5vawXULMtaATXLslZAzbJs9wV0+9Yd9F0TmanNXJ/pAjJNAGCXR+/PXnfgdiFMO6ByfSYKyDoBwERwoxAF+Feuz3QBWSfA8dVDFOZfoT43Fil2cnx6sH+Y9JMY69YrcNMQBcDt8GetT0yFwixHE53uIMApFPzFl2/YQNcKUYB/5fpErYFME9i82wPwuy8/wBHa/flzcGiohCjAv3J9pguoQAKP778CcDjyHDCNzCgF+FeuT9QMZJQAlb8zhQ6XjeJAMfyt8QWwHHzm+owVkF0CeL6D6bB34ibNq0RphLY3kfgUmj5o/gIyTYAjhzC9Ho8fQ1uM3/Th5imgAgkMfwvzZ8gFvZtEW8a/6YMWLCC7BDAER3CutV/fPAOnj3hCEnj5DqhWn+AlzC4BCkFQ3dOH0L741GFu/ce34PBxKV2HWvNv+pAFF9GmCfwL8eQI8AENjj9/fL/m+gcfPkIbQwvBLfk3fdAm7sLsEiB8cAT0Og6FHHxr/pXrM11A1gmgYxpe8JwRVoZ/zfpEFZBFAg4++JLtXP1u01digRi4Nf8y+tCC19FHuMbS0Ce2gMYTSGW/FeLvXTE0YNpEv64hPfWD/DPJW+rDh5Ozc0MbS7h2weVLDvkRfeQF1G93cCiBJN7eELTRidWDcuQ/1nY6gN9W0K2pSggLfZzhxMGRP2aE1SMooD5QoITPC3QEPOGVVm8CqaS9+KECUqkhB9zpD5UBYKGPVw1eoMRfPAN5BfHiywvIG8YJkMR7iO99bEQhMvuAI/P+0ErBTp+YGegs40lqJD6FCOHcjHzvbHXxGRvderXarKHx6N6DtFfXIuzk+BRDADi9g3ewf3i1udQNpE5eXR9ImV4ORFnQEJbrgyeLAxFzB98hE/y9oE4Vh6/H2X0BbYmK8YcjaXjJn+cM1BfRh198vZewSX0S1kB8WS6eOR1k3KcaOm6P5uzCUQjBA8LUEDXrE/XHQsyESl6FOkceAqp0gANFznNRzKJOfWL/meodB9nkt5BV0JIiKgatVp9fZhC5Qa0VQZQAAAAASUVORK5CYII=",
+      "width": 192,
+      "height": 32
+    },
+    {
+      "id": "asset-d1b1031d-fa8b-4506-ad05-2c20ba750734",
+      "name": "Jumping_(32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAB3RJTUUH5AYeETA0nZEtOQAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAABrklEQVR4nO1WsUrEQBANFn6BVh7aiZ0IV4vo1TY2ImIh2NnpF9gpiGhrc52FWNjYCBHRRsgRrbxWEBRTiIWlxMe9OIZsdmeT47BxeSzDbnbezr6ZIUE64BH8E/RPMDYyTgyEAH63W/sXmyFQj0MnoPfaHNUIanAMBR4j7MYA7ePldmN0wudUNtQIoAGw9vhOg/CPQydI9obhfXL9FDPs9G4VgOHJ4RXBwvQGvGPOB8E4VBoXgbwPUVA7L7uDqZyABwpOC9cvENuEKSHIu7Y5LUUpgTVN86l5cn+Yx9ZsB6AdJ1355jl58k1T3AWSCsKlOaxE1yGDS692ARhcwQcOqa0iU4aXnRUA7jB/fX5kvnoEMLBCbpsTF0HGsdgigQ3YdRPoraIZvVVoDMbw6kWNg8vXmwdzHYvNo1vlsEMAPpFA0pEl/btVtdCoHmGrOKksZhdRoQ7iqAPAOD9rB70cly0UB3If8/zUjHxQ54l4KYnDjEAakeP65U9UlMHwTg18Op2LQGjM9ika+HRsrdBM/CQPi1wtNIWAncAE/GJL7RMKgXCYvvz/xv76z67/8Q3ZzGk5OtcKvwAAAABJRU5ErkJggg==",
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "asset-d45010f9-0a4b-4355-a816-2c231c854200",
+      "name": "Falling_(32 x 32).png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAB3RJTUUH5AYeETMmRQUPsgAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAACI0lEQVR4nOWYMUvEQBCFDwt/gdp4KFjYini9glfb2IiIhWBn6S+wUxCxtjmwsBALGxshIoIgHJxWHnaCoHCFWFjK+XRkXHLZzGRng4rLI2xi8u2+2c1kvEr3j7fKT0/A2mQDwwMjpJJmYOQLBsBdr2+frCVQGR7sfNkA0UvyYOcXMxDdg53fV1G0pN2CqL+30KgOjmqe0jcTX4wQ9ii0fPtMHVKsdbDzZQOdrX7Qx1cOcUS/e7UEoRPFg52vWoHZiVXQcXSDRHFyFWZA5IcY4DlxjtOoqAfeP6QcbI6TDAOpzJCKSo70BjKj48PyXzP52Qb0kw4w4E7dzlelUbRWp+0T3XBwvfvQuQ9LnSa+L0h4pVipl/VxYxHiU7pBE/sy+N4s5LKS+Rn0m+cJqXu2CVHfkn+i8PPS6MfDc3UMAByOb68vtH1pAHRwhcYOMBCLL6wAjUFE4L5W8/MUHVzhtQ6ZfQy+9x3A8uF5igqP0Sui01oXmn0svjcLTdamvk8u76o7p08XN+4NOMVFdI6PGnSlUBEWje+LEIWHg+TmY/7mc3j4hdOvQCy+YIAeS33b3S8oD1B0C8Xiyy9xL50ilKpV9LOPyxfSaGZ1laphLGnUzhdKCfdrH3ZD6XwxSPnVFTKg5T8bO182QN/CDAHNMuwiI19Vje5Pj+GIYtAVkjcuNmtDkGq7lMQXI+RLAlSKWWqhKHzTb6PBpWhE/j/4cfeXt3f/LcQJAX7HSgAAAABJRU5ErkJggg==",
+      "width": 64,
+      "height": 32
+    }
+  ],
+  "sprites": {
+    "player": {
+      "assetId": "builtin-hero-traveler",
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 7,
+      "animations": {
+        "idle": [
+          0,
+          1
+        ],
+        "walk": [
+          2,
+          3,
+          4
+        ],
+        "jump": [
+          5
+        ],
+        "fall": [
+          6
+        ],
+        "damage": [
+          7
+        ]
+      },
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-baa980bb-6f7b-4965-8a9b-e8106d59efb9",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-25c0e410-9467-4703-8b8c-a1fcbbaa2819",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-e963bc5c-9e75-440e-94bd-ec5d2e37aa5a",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-3024ad49-87ef-44d6-b94c-0804204ab878",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      },
+      "displayScale": 2
+    },
+    "beetle": {
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameRate": 7,
+      "animations": {},
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-4762785f-5226-4b68-bd1d-104e5e9e3fc0",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-4762785f-5226-4b68-bd1d-104e5e9e3fc0",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-23465ae8-12f7-494a-949d-c2efe2660bed",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-daeee3e1-0500-4faa-8ce4-6dfa7de202f4",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      },
+      "displayScale": 2
+    },
+    "wisp": {
+      "displayScale": 2,
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 8,
+      "animations": {},
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-a131ef17-6330-4f11-ac8f-7c40e537a3ba",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-a131ef17-6330-4f11-ac8f-7c40e537a3ba",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-a131ef17-6330-4f11-ac8f-7c40e537a3ba",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-a131ef17-6330-4f11-ac8f-7c40e537a3ba",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        }
+      }
+    },
+    "bird": {
+      "displayScale": 2,
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 8,
+      "animations": {},
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-42c2cdb5-f167-4e6c-b916-cd5347266f07",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-42c2cdb5-f167-4e6c-b916-cd5347266f07",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-42c2cdb5-f167-4e6c-b916-cd5347266f07",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-42c2cdb5-f167-4e6c-b916-cd5347266f07",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      }
+    },
+    "redDrone": {
+      "displayScale": 2,
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 8,
+      "animations": {},
+      "animationAssets": {
+        "fall": {
+          "assetId": "asset-69ebedb2-f7c2-44f5-8dd3-5e5141a4df50",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "idle": {
+          "assetId": "asset-69ebedb2-f7c2-44f5-8dd3-5e5141a4df50",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-69ebedb2-f7c2-44f5-8dd3-5e5141a4df50",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-69ebedb2-f7c2-44f5-8dd3-5e5141a4df50",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      }
+    },
+    "armorBoss": {
+      "displayScale": 4,
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 8,
+      "animations": {},
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-cee2ab72-0847-44b8-878a-e96e87eb199c",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-cee2ab72-0847-44b8-878a-e96e87eb199c",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-cee2ab72-0847-44b8-878a-e96e87eb199c",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-cee2ab72-0847-44b8-878a-e96e87eb199c",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        }
+      }
+    },
+    "enemySlime": {
+      "defaultPaletteId": "palette-2c84ecca-8277-4ff5-8919-82f398b64ef7",
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 8,
+      "displayScale": 2,
+      "animations": {},
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-4762785f-5226-4b68-bd1d-104e5e9e3fc0",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-4762785f-5226-4b68-bd1d-104e5e9e3fc0",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-23465ae8-12f7-494a-949d-c2efe2660bed",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 8,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-daeee3e1-0500-4faa-8ce4-6dfa7de202f4",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      }
+    },
+    "witch": {
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameRate": 7,
+      "animations": {},
+      "displayScale": 2,
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-b6510e42-c886-4c35-8e8e-c0be6520c25d",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-a633ee77-2882-4dfa-8ab6-cf706a08ad8e",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-d1b1031d-fa8b-4506-ad05-2c20ba750734",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-d45010f9-0a4b-4355-a816-2c231c854200",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      }
+    }
+  },
+  "spritePalettes": [
+    {
+      "id": "palette-2c84ecca-8277-4ff5-8919-82f398b64ef7",
+      "name": "色替え 1",
+      "replacements": [
+        {
+          "from": "#2096cd",
+          "to": "#cb6420"
+        },
+        {
+          "from": "#2662ab",
+          "to": "#ab3a26"
+        },
+        {
+          "from": "#5ed7ef",
+          "to": "#efa161"
+        }
+      ]
+    }
+  ],
+  "actorAbilities": {
+    "player": {
+      "preset": "standard",
+      "overrides": {}
+    },
+    "beetle": {
+      "preset": "highJump",
+      "overrides": {}
+    },
+    "mage": {
+      "preset": "repel",
+      "overrides": {}
+    },
+    "wisp": {
+      "preset": "phase",
+      "overrides": {}
+    },
+    "bird": {
+      "preset": "flight",
+      "overrides": {}
+    }
+  },
+  "defaultTilesetId": "asset-ef01822a-5d91-4dbf-860d-c51d3ecece1c",
+  "tilesets": {
+    "asset-ef01822a-5d91-4dbf-860d-c51d3ecece1c": {
+      "tileWidth": 16,
+      "tileHeight": 16,
+      "tileProperties": {
+        "7": {
+          "collision": "solid",
+          "hazard": false
+        },
+        "10": {
+          "collision": "solid",
+          "hazard": false
+        },
+        "12": {
+          "collision": "solid",
+          "hazard": false
+        },
+        "34": {
+          "collision": "solid",
+          "hazard": false,
+          "interactionTags": [
+            "reflectable"
+          ]
+        },
+        "109": {
+          "collision": "solid",
+          "hazard": false
+        },
+        "122": {
+          "collision": "wisp",
+          "hazard": false
+        },
+        "131": {
+          "collision": "solid",
+          "hazard": false
+        }
+      }
+    }
+  }
+}

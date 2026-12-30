@@ -11,7 +11,7 @@ const GAME_FALL_ZONE_Y = 12 * CELL;
 
 const state = {
   stage: null, ctx: null, test: false, keys: {},
-  gameWorldW: 3000, gamePlatforms: [], gameBlocks: [], gameEnemies: [],
+  gameWorldW: 3000, gamePlatforms: [], gameBlocks: [], gameTiles: [], gameEnemies: [],
   gamePickups: [], gameNurses: [], gameDecorations: [], gamePlayer: null,
   gamePossessed: null, gameGoal: null, gameBossDoors: [], gameBossBounds: null,
   gameInBossRoom: false, gameRoomEntryTimer: 0,
@@ -38,6 +38,10 @@ async function startGame() {
     const response = await fetch('./data/default-stage.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`ステージを読み込めませんでした (${response.status})`);
     state.stage = createStageDocument(await response.json());
+    try {
+      const projectResponse = await fetch('./data/project-settings.json', { cache: 'no-store' });
+      if (projectResponse.ok) state.projectSettings = await projectResponse.json();
+    } catch (error) { console.warn('Project settings unavailable; using stage-local compatibility data.', error); }
     try {
       const campaignResponse = await fetch('./data/campaign-stages.json', { cache: 'no-store' });
       if (campaignResponse.ok) {

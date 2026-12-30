@@ -5,6 +5,8 @@ import { createGamePhysics } from './game-physics.js';
 import { createGameCombat } from './game-combat.js';
 import { createGameSimulation } from './game-simulation.js';
 import { createGameRenderer } from './game-renderer.js';
+import { createGameAudio } from './game-audio.js';
+import { getActorAbility } from '../core/actor-abilities.js';
 
 /** Test-play lifecycle, canvas sizing, animation scheduling and input wiring. */
 export function createGameRuntime(dependencies) {
@@ -14,7 +16,35 @@ export function createGameRuntime(dependencies) {
   let editorStageBeforeTest = null;
   let campaignIndexBeforeTest = 0;
 
+  const audio = createGameAudio(state);
   const physics = createGamePhysics({ state, CELL, GAME_H });
+  function showDialogue(sceneName) {
+    const lines = state.stage?.settings?.scenes?.[sceneName] || [];
+    if (!lines.length) return false;
+    audio.setContext(sceneName);
+    state.gameDialogue = { lines: lines.map(line => ({ ...line })), index: 0, active: true, sceneName };
+    return true;
+  }
+
+  function restoreSituationBgm() {
+    const context = state.gameCampaignComplete ? 'ending'
+      : state.gameWon ? 'clear'
+      : state.gameInBossRoom ? 'bossRoom' : 'normal';
+    audio.setContext(context);
+  }
+
+  function advanceDialogue() {
+    const dialogue = state.gameDialogue;
+    if (!dialogue?.active) return false;
+    audio.playSound('confirm');
+    dialogue.index++;
+    if (dialogue.index >= dialogue.lines.length) {
+      state.gameDialogue = null;
+      restoreSituationBgm();
+    }
+    return true;
+  }
+
   function advanceCampaignStage() {
     const nextStage = advanceCampaign(state);
     if (!nextStage) return false;
@@ -22,21 +52,50 @@ export function createGameRuntime(dependencies) {
     msg(`次のステージ「${state.stage.name}」へ！`);
     return true;
   }
-  const combat = createGameCombat({ state, CELL, GAME_H, physics });
+  const combat = createGameCombat({ state, CELL, GAME_H, physics, playSound: audio.playSound });
   const simulation = createGameSimulation({
-    state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage
+    state, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, physics, combat, msg, initGameFromEditor, advanceCampaignStage,
+    playSound: audio.playSound, showDialogue, setAudioContext: audio.setContext
   });
 
   function initGameFromEditor() {
-    const built = buildRuntimeStage(state.stage, CELL);
+    const built = buildRuntimeStage(state.stage, CELL, state.projectSettings);
     state.gameWorldW = built.worldWidth;
     state.gameStageTitle = built.stageTitle;
+    state.gameTiles = built.tiles || [];
+    state.gameAssets = built.assets || state.stage.assets || [];
+    state.gameSprites = built.sprites || state.stage.sprites || {};
+    state.gameSpritePalettes = built.spritePalettes || [];
+    state.gamePaletteImages = {}; // Palette canvases are regenerated from the current project settings on each play session.
+    state.gameActorAbilities = built.actorAbilities || state.projectSettings?.actorAbilities || {};
+    state.gameSettings = built.settings || state.stage.settings || {};
+    state.gameAssetImages = state.gameAssetImages || {};
+    for (const asset of state.gameAssets) {
+      if (asset.type !== 'image' || !asset.dataUrl || state.gameAssetImages[asset.id]?.src === asset.dataUrl) continue;
+      const image = new Image();
+      image.src = asset.dataUrl;
+      state.gameAssetImages[asset.id] = image;
+      image.onload = () => { if (state.test) drawGame(); };
+    }
+    audio.setStage(state.stage, state.projectSettings);
+    state.refreshAudioSettings = () => {
+      // Project-studio controls remain available in the editor. They must not
+      // restart game BGM unless a test-play session is currently active.
+      if (!state.test) return;
+      audio.refreshStageSettings(state.stage, state.projectSettings);
+      audio.refreshVolumes();
+    };
+    state.gameDialogue = null;
     state.gamePlatforms = built.platforms;
     state.gameBlocks = built.blocks;
+    state.gameTiles = built.tiles || [];
+    state.gameBackgroundTiles = state.gameTiles.filter(tile => tile.depth === 'background');
+    state.gameForegroundTiles = state.gameTiles.filter(tile => tile.depth === 'foreground');
     state.gameDecorations = built.decorations;
     state.gamePickups = built.pickups;
     state.gameNurses = built.nurses;
     state.gameEnemies = built.enemies;
+    if (state.gameEnemies.some(enemy => ['boss', 'armorBoss', 'dragonBoss'].includes(enemy.type))) audio.playSound('boss');
     state.gameStart = built.start;
     state.gameGoal = built.goal;
     state.gameBossDoors = built.bossDoors;
@@ -55,6 +114,7 @@ export function createGameRuntime(dependencies) {
     state.gameNextStageTimer = 0;
     state.gameHintTimer = 0;
     state.gameMessage = '味方の近くで E / 憑依・ナースで回復';
+    showDialogue('opening');
 
     const spawnSolids = physics.gameSolids();
     for (const enemy of state.gameEnemies) {
@@ -68,6 +128,9 @@ export function createGameRuntime(dependencies) {
           enemy.range = [Math.max(0, enemy.x - 70), Math.min(state.gameWorldW - enemy.w, enemy.x + 70)];
         }
       }
+      // Ground state is initialized for every actor, including bosses and
+      // stationary companions, using the same support test as runtime updates.
+      enemy.onGround = physics.isActorSupported(enemy, spawnSolids);
     }
   }
 
@@ -91,7 +154,7 @@ export function createGameRuntime(dependencies) {
 
   const renderer = createGameRenderer({ state, CELL, GAME_W, GAME_H, dragonBossSprite, fitGameCanvas, isBossType: combat.isBossType });
   const drawGame = renderer.drawGame;
-  const { possessGame, mageRepel } = combat;
+  const { possessGame, activateActorAbility } = combat;
 
   function beginTest() {
     editorStageBeforeTest = cloneStageDocument(state.stage);
@@ -99,6 +162,7 @@ export function createGameRuntime(dependencies) {
     try {
       initGameFromEditor();
     } catch (error) {
+      audio.dispose();
       editorStageBeforeTest = null;
       msg(error.message);
       return;
@@ -109,6 +173,7 @@ export function createGameRuntime(dependencies) {
     try { state.ctx = cv.getContext('2d'); } catch (error) { state.ctx = null; }
     if (!state.ctx) {
       state.test = false;
+      audio.dispose();
       editorStageBeforeTest = null;
       wrap.classList.remove('test-mode');
       msg('この環境ではテストプレイ用Canvasを利用できません。ステージ編集は引き続き利用できます。');
@@ -121,6 +186,7 @@ export function createGameRuntime(dependencies) {
     state.gamePreviousTimestamp = null;
     state.gameShots = [];
     state.keys = {};
+    audio.unlock();
     cv.setAttribute('tabindex', '0');
     cv.focus({ preventScroll: true });
     msg('テスト中：矢印キー / Space / E');
@@ -139,6 +205,10 @@ export function createGameRuntime(dependencies) {
     state.keys = {};
     state.gamePlayer = null;
     state.gamePossessed = null;
+    state.gameDialogue = null;
+    // Returning to the editor ends the entire gameplay audio session. Do not
+    // leave a BGM fade, a crossfading track, or a delayed sound alive.
+    audio.dispose();
     wrap.classList.remove('test-mode');
     $('testBtn').classList.remove('hidden');
     $('stopTestBtn').classList.add('hidden');
@@ -176,31 +246,32 @@ export function createGameRuntime(dependencies) {
     gameFrameRequest = requestAnimationFrame(testLoop);
   }
 
-function setInputState(e, pressed) { const code = INPUT_CODE_BY_KEY[e.key] || e.code; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code))
+function setInputState(e, pressed) { const code = INPUT_CODE_BY_KEY[e.key] || e.code;
+  if (pressed && state.test) audio.unlock();
+  if (pressed && state.test && state.gameDialogue?.active && ['Space', 'Enter', 'ArrowRight'].includes(code)) { e.preventDefault(); advanceDialogue(); return; } if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code))
     e.preventDefault(); if (pressed) {
     if (!state.keys[code] && state.test && code === 'KeyE')
         possessGame();
     if (!state.keys[code] && state.test && code === 'Space' && state.gamePlayer) {
-        if (state.gamePlayer.form === 'mage')
-            mageRepel();
-        else
-            state.gamePlayer.jumpBuffer = 8;
+        const action = getActorAbility(state.gameActorAbilities, state.gamePlayer.form).spaceAction;
+        if (action === 'repel') activateActorAbility();
+        else if (action === 'jump') state.gamePlayer.jumpBuffer = 8;
     }
     state.keys[code] = true;
 }
 else
     state.keys[code] = false; }
 
-function pressTestKey(key) { if (key === 'KeyE') {
+function pressTestKey(key) { audio.unlock(); if (state.gameDialogue?.active) { if (key === 'Space' || key === 'ArrowRight') advanceDialogue(); return; } if (key === 'KeyE') {
     possessGame();
     return;
 } if (key === 'Space' && !state.keys[key] && state.gamePlayer) {
-    if (state.gamePlayer.form === 'mage')
-        mageRepel();
-    else
-        state.gamePlayer.jumpBuffer = 8;
+    const action = getActorAbility(state.gameActorAbilities, state.gamePlayer.form).spaceAction;
+    if (action === 'repel') activateActorAbility();
+    else if (action === 'jump') state.gamePlayer.jumpBuffer = 8;
 } state.keys[key] = true; }
 
+  cv.addEventListener('pointerdown', () => { if (state.gameDialogue?.active) advanceDialogue(); });
   $('testBtn').onclick = beginTest;
   $('stopTestBtn').onclick = endTest;
   cv.addEventListener('contextlost', event => {

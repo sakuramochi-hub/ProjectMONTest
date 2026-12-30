@@ -4,18 +4,40 @@ export function createGamePhysics(dependencies) {
 
 function gameOverlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 
-function gameSolids() { const solids = state.gamePlatforms.map(s => ({ x: s[0], y: s[1], w: s[2], h: s[3], type: 'platform' })); for (const b of state.gameBlocks)
+function gameSolids() { const solids = state.gamePlatforms.map(s => ({ x: s[0], y: s[1], w: s[2], h: s[3], type: 'platform' }));
+  for (const tile of state.gameTiles || []) if ((tile.depth || 'ground') === 'ground' && tile.solid !== false && !tile.hazard && tile.collision !== 'none') solids.push({ x: tile.x, y: tile.y, w: tile.w, h: tile.h, type: 'tile', oneWay: tile.collision === 'top', wispPass: tile.collision === 'wisp' || tile.wispPass === true, interactionTags: [...(tile.interactionTags || [])], tileIndex: tile.index, assetId: tile.assetId }); for (const b of state.gameBlocks)
     if (!b.broken)
         for (let y = b.y; y < b.y + b.h; y += CELL)
             for (let x = b.x; x < b.x + b.w; x += CELL)
-                solids.push({ x, y, w: Math.min(CELL, b.x + b.w - x), h: Math.min(CELL, b.y + b.h - y), type: b.type }); return solids; }
+                solids.push({ x, y, w: Math.min(CELL, b.x + b.w - x), h: Math.min(CELL, b.y + b.h - y), type: b.type, interactionTags: [...(b.interactionTags || [])] }); return solids; }
+
+/** True when an actor's feet currently rest on any solid top or the world floor. */
+function isActorSupported(actor, solids = gameSolids(), tolerance = 1.5) {
+    if (!actor) return false;
+    const bottom = Number(actor.y) + Number(actor.h);
+    if (bottom >= GAME_H - 0.5) return true;
+    const left = Number(actor.x), right = left + Number(actor.w);
+    return solids.some(surface => {
+        const overlap = Math.min(right, surface.x + surface.w) - Math.max(left, surface.x);
+        return overlap > 0.01 && Math.abs(bottom - surface.y) <= tolerance;
+    });
+}
+
+/** Keep physical grounding in sync for every runtime actor, regardless of its type. */
+function syncActorGroundState(actor, solids = gameSolids(), attemptedDy = 0, blockedY = false) {
+    if (!actor) return false;
+    const landedFromAbove = Number(attemptedDy) > 0 && blockedY === true;
+    actor.onGround = landedFromAbove || isActorSupported(actor, solids);
+    if (actor.onGround && Number(actor.vy) > 0) actor.vy = 0;
+    return actor.onGround;
+}
 
 function hasClearLandingTop(p, s, solids = gameSolids()) { const left = Math.max(p.x, s.x), right = Math.min(p.x + p.w, s.x + s.w); if (right <= left)
     return false; return !solids.some(o => o !== s && o.y < s.y && o.y + o.h >= s.y && o.x < right && o.x + o.w > left); }
 
 function resolvePlayerHorizontal(p, previousX, intent, solids) {
     for (const s of solids) {
-        if (p.y >= s.y + s.h || p.y + p.h <= s.y || !gameOverlap(p, s))
+        if (s.oneWay || p.y >= s.y + s.h || p.y + p.h <= s.y || !gameOverlap(p, s))
             continue;
         if (intent > 0 && previousX + p.w <= s.x) {
             p.x = s.x - p.w;
@@ -33,6 +55,7 @@ function resolvePlayerVertical(p, previousY, horizontalIntent, solids) {
     for (const s of solids) {
         if (!gameOverlap(p, s))
             continue;
+        if (s.oneWay && (p.vy < 0 || previousBottom > s.y)) continue;
         if (p.vy >= 0 && previousBottom <= s.y && hasClearLandingTop(p, s, solids)) {
             p.y = s.y - p.h;
             p.vy = 0;
@@ -58,6 +81,8 @@ function resolvePlayerVertical(p, previousY, horizontalIntent, solids) {
 }
 
 function findFreePosition(rect, solids, maxDistance = 128) {
+    // One-way platforms support actors from above but never block a spawn from the side or below.
+    solids = solids.filter(s => !s.oneWay);
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
     const origin = { x: clamp(rect.x, 0, state.gameWorldW - rect.w), y: clamp(rect.y, 0, GAME_H - rect.h), w: rect.w, h: rect.h };
     if (!solids.some(s => gameOverlap(origin, s)))
@@ -100,21 +125,23 @@ function moveEnemyAgainstSolids(e, dx, dy, solids) {
     if (e.x !== rawX)
         blockedX = true;
     for (const s of solids)
-        if (gameOverlap(e, s)) {
+        if (!s.oneWay && gameOverlap(e, s)) {
             e.x = dx > 0 ? s.x - e.w : s.x + s.w;
             blockedX = true;
         }
     e.x = Math.max(0, Math.min(state.gameWorldW - e.w, e.x));
+    const previousBottom = e.y + e.h;
     const rawY = e.y + dy, maxY = GAME_H + 100;
     e.y = Math.max(0, Math.min(maxY, rawY));
     for (const s of solids)
-        if (gameOverlap(e, s)) {
+        if (gameOverlap(e, s) && (!s.oneWay || (dy > 0 && previousBottom <= s.y))) {
+            if (s.oneWay && dy <= 0) continue;
             e.y = dy > 0 ? s.y - e.h : s.y + s.h;
             blockedY = true;
         }
     e.y = Math.max(0, Math.min(GAME_H - e.h, e.y));
     // A blocked patrol can still slide on its free axis; avoid leaving any residual overlap.
-    if (solids.some(s => gameOverlap(e, s))) {
+    if (solids.some(s => !s.oneWay && gameOverlap(e, s))) {
         e.x = startX;
         e.y = startY;
     }
@@ -123,6 +150,7 @@ function moveEnemyAgainstSolids(e, dx, dy, solids) {
 
   return {
     gameOverlap, gameSolids, hasClearLandingTop, resolvePlayerHorizontal,
-    resolvePlayerVertical, findFreePosition, moveEnemyAgainstSolids
+    resolvePlayerVertical, findFreePosition, moveEnemyAgainstSolids,
+    isActorSupported, syncActorGroundState
   };
 }
