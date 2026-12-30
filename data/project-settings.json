@@ -191,6 +191,26 @@
       "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAB3RJTUUH5AYeETMmRQUPsgAAABd0RVh0U29mdHdhcmUAR0xEUE5HIHZlciAzLjRxhaThAAAACHRwTkdHTEQzAAAAAEqAKR8AAAAEZ0FNQQAAsY8L/GEFAAAABmJLR0QA/wD/AP+gvaeTAAAABnRSTlMA/wD/AP83WBt9AAACI0lEQVR4nOWYMUvEQBCFDwt/gdp4KFjYini9glfb2IiIhWBn6S+wUxCxtjmwsBALGxshIoIgHJxWHnaCoHCFWFjK+XRkXHLZzGRng4rLI2xi8u2+2c1kvEr3j7fKT0/A2mQDwwMjpJJmYOQLBsBdr2+frCVQGR7sfNkA0UvyYOcXMxDdg53fV1G0pN2CqL+30KgOjmqe0jcTX4wQ9ii0fPtMHVKsdbDzZQOdrX7Qx1cOcUS/e7UEoRPFg52vWoHZiVXQcXSDRHFyFWZA5IcY4DlxjtOoqAfeP6QcbI6TDAOpzJCKSo70BjKj48PyXzP52Qb0kw4w4E7dzlelUbRWp+0T3XBwvfvQuQ9LnSa+L0h4pVipl/VxYxHiU7pBE/sy+N4s5LKS+Rn0m+cJqXu2CVHfkn+i8PPS6MfDc3UMAByOb68vtH1pAHRwhcYOMBCLL6wAjUFE4L5W8/MUHVzhtQ6ZfQy+9x3A8uF5igqP0Sui01oXmn0svjcLTdamvk8u76o7p08XN+4NOMVFdI6PGnSlUBEWje+LEIWHg+TmY/7mc3j4hdOvQCy+YIAeS33b3S8oD1B0C8Xiyy9xL50ilKpV9LOPyxfSaGZ1laphLGnUzhdKCfdrH3ZD6XwxSPnVFTKg5T8bO182QN/CDAHNMuwiI19Vje5Pj+GIYtAVkjcuNmtDkGq7lMQXI+RLAlSKWWqhKHzTb6PBpWhE/j/4cfeXt3f/LcQJAX7HSgAAAABJRU5ErkJggg==",
       "width": 64,
       "height": 32
+    },
+    {
+      "id": "asset-86e14986-fd31-4c70-9dd0-a218103cc5cd",
+      "name": "AquaDrake.png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAAAAXNSR0IArs4c6QAAAnZJREFUWIXllrFr20AUxj8H6x+oKXTQbfbgwSQEAvFQAllMh5qQwUsKzeYhg50hkLVTREtAofVQyJChKh2SDBoKHmIoAccWpTgtRsbSVNlgMJldkOE6OKdI8qnBlahp+4F5Z93Td+/9eIgD/iERItJQOaEN5ihCRKr0u9RdH1u7oz8nOgPMDyCrq3TRduojRKT025knKv0uzR62aemi7e0htAGiARi2eVab0u9yfyvLB1P1LxAiUqlRg9axobUArWNDatQgNWp4/yDjifLTs8AimIfUqIEB/P7xCO4oNWp488HG5kk1cBLugxO0r7WAUVN3eni1+xVax0bq+Usn8rQQ1iAKgH4v3uTw9t0aNXUIpoFRU/dAKT3ZBXAX3fseAL9rEBYgT4msDN4EJbIytI49fXbHhmAaGAwruLkq49NbHWvFNEZNHWNFRX1PxVhREd/KQzANaC0fgDAGUQF0SzAN7gQJpsHNP9/OYTCswLJ6McvqxW6uyo5PsdCEnUw5uYNhBT055wUQxiAqgH7NMkGsbvbtefRwB/U9FfLrH0g/XnTyenLOyfUACGMQBUA/TABYK6a5E+SHx2ohRKSbJ1WI5SoAwE6moF9eQ7+8ds51183Wcb+B1gLGinpr8O42PRNo4C8CANwAgUXgixegO9ev820GJ4+xogIA6srkSXwrz4XHPo77q+vOs0RSxovK58k6+4x31MQzrEEUAP1+hIj0DiCwc5SBYBoOQD88y+rF9lfXqdez7PpfpkHnOeJdbIL2gt53X6KWCqdT6/s8mM/K8gFdKpzSY2mDHksbM70/VwVBm6X57GE7FMC/Xr+6Uv83+pMN/wQe8+2NGLepcQAAAABJRU5ErkJggg==",
+      "width": 64,
+      "height": 16
+    },
+    {
+      "id": "asset-4b53c95f-30f2-47ad-9d84-f44d4f7f0488",
+      "name": "PlagueBat.png",
+      "type": "image",
+      "category": "sprite",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAAAAXNSR0IArs4c6QAAAn5JREFUWIXtlr9u2lAUxn/8kZqqSmmHxLGKhxClqFXUoRsikTp0YMzeJUNfoAN5iQx9gb5CdoYOGRJlQ6hYiohFQDKNw2UAy6pgKe5AruMYjIEmqirxLfdcXd/j73znnHsvLLHEEhKalnY1Le3651H2/464NDQt7RaKeQrFvCdElP0vic+CWZIWk4uFYp7GqQXAm+wrLmo/UVNtXmy8B6B3U8ayFW9tc1eldHSGabZi0wjIdb/9mPAHWijmKR2djdmAxzsZDF5NtbmogSOGgAKUAbBsBaEbqKk2jlhjUK3MSsAN2n4CUcHMI6CMBaBxajGoVtg/2AOgVy2TzWXY3FUBKB2duabZiiX9DhwxRE2Nxr6o83r7OYfHHT6/e8u3HzqfNp5EEp6XQJgfCBdw0j7570G1gmUrUxNo2YrnLw6w0ol7Qftxaazx5eMOgDdatsJ1vYllK6EEGqcWjhhi2Qq9m7LXPkI3vPWwc0T6yeYynoD7B3sMqhWyuczEfcEqlrGoqTaHxx0ujTW+fte97x0x9Co4DqP+vq436ToJLFuhL+o8Xd+iL+q3SoLQDbpOgtr5FabZisnxbwmEBTJNwDDxJNeoBPqRNM1W7KR0r79cSAB3IgB0ncS90ptUhrKF7hNQQAxHBHTjlsAwuHUs+LAWtGwFdYJ4K504fVHHWt+mLwwf9y3gLoHd8ysAVtczwBXJYDCeraXdrtNkJEb0obUogUkiThNQ6AbsbI/t7d2Uff6jEwiMH4J+zHtlLUrA70OKCIQKmM1lRiLcJkZyDVRxZALl/MHu5eA1FezRWa+9D4VnnJR+8XL190QBpd+HelM8+sNkXkghFxFwiQXwBzExRn0KrH1qAAAAAElFTkSuQmCC",
+      "width": 64,
+      "height": 16
     }
   ],
   "sprites": {
@@ -506,6 +526,80 @@
           "assetId": "asset-d45010f9-0a4b-4355-a816-2c231c854200",
           "frameWidth": 32,
           "frameHeight": 32,
+          "frameRate": 7,
+          "frames": []
+        }
+      }
+    },
+    "drone": {
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "frameRate": 7,
+      "animations": {},
+      "displayScale": 2,
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-86e14986-fd31-4c70-9dd0-a218103cc5cd",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-86e14986-fd31-4c70-9dd0-a218103cc5cd",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-86e14986-fd31-4c70-9dd0-a218103cc5cd",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-86e14986-fd31-4c70-9dd0-a218103cc5cd",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        }
+      }
+    },
+    "bat": {
+      "displayScale": 2,
+      "frameWidth": 40,
+      "frameHeight": 46,
+      "frameRate": 8,
+      "animations": {},
+      "animationAssets": {
+        "idle": {
+          "assetId": "asset-4b53c95f-30f2-47ad-9d84-f44d4f7f0488",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        },
+        "walk": {
+          "assetId": "asset-4b53c95f-30f2-47ad-9d84-f44d4f7f0488",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        },
+        "jump": {
+          "assetId": "asset-4b53c95f-30f2-47ad-9d84-f44d4f7f0488",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frameRate": 7,
+          "frames": []
+        },
+        "fall": {
+          "assetId": "asset-4b53c95f-30f2-47ad-9d84-f44d4f7f0488",
+          "frameWidth": 16,
+          "frameHeight": 16,
           "frameRate": 7,
           "frames": []
         }
