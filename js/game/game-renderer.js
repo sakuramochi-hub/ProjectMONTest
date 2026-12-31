@@ -355,7 +355,7 @@ function drawGame() {
                 state.ctx.fillStyle = '#fff';
                 state.ctx.font = 'bold 13px sans-serif';
                 state.ctx.textAlign = 'center';
-                state.ctx.fillText('アーマー  ' + e.hp + ' / 5', x + e.w / 2, y - 27);
+                state.ctx.fillText('HP ' + e.hp + ' / 5', x + e.w / 2, y - 27);
                 state.ctx.textAlign = 'left';
             }
             else if (!customEnemySprite && e.type === 'bird') {
@@ -465,7 +465,7 @@ function drawGame() {
                     state.ctx.fillStyle = '#fff';
                     state.ctx.font = 'bold 14px sans-serif';
                     state.ctx.textAlign = 'center';
-                    state.ctx.fillText('ティアマット ' + e.hp + ' / ' + e.maxHp, x + e.w / 2, y - 24);
+                    state.ctx.fillText('HP ' + e.hp + ' / ' + e.maxHp, x + e.w / 2, y - 24);
                     state.ctx.textAlign = 'left';
                 }
             }
@@ -653,9 +653,7 @@ function drawGame() {
                 state.ctx.fillStyle = '#fff';
                 state.ctx.font = 'bold 12px sans-serif';
                 state.ctx.textAlign = 'center';
-                const label = e.type === 'armorBoss' ? `アーマー ${e.hp} / ${maxHp}`
-                    : e.type === 'dragonBoss' ? `ティアマット ${e.hp} / ${maxHp}`
-                    : e.type === 'bigDrone' ? `${e.hp}/${maxHp}` : `HP ${e.hp} / ${maxHp}`;
+                const label = e.type === 'bigDrone' ? `${e.hp}/${maxHp}` : `HP ${e.hp} / ${maxHp}`;
                 state.ctx.fillText(label, x + e.w / 2, barY - 4);
                 state.ctx.textAlign = 'left';
             }

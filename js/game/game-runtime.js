@@ -7,7 +7,7 @@ import { createGameSimulation } from './game-simulation.js';
 import { createGameRenderer } from './game-renderer.js';
 import { createGameAudio } from './game-audio.js';
 import { getActorAbility } from '../core/actor-abilities.js';
-import { calculateGameViewportSize, isGameplayActive } from './game-state.js';
+import { calculateGameViewportSize, calculateGameCanvasBackingSize, isGameplayActive } from './game-state.js';
 
 /** Gameplay lifecycle, canvas sizing, animation scheduling and input wiring. */
 export function createGameRuntime(dependencies) {
@@ -161,8 +161,20 @@ export function createGameRuntime(dependencies) {
       cv.style.marginLeft = '0';
       fittedGameSize = size;
     }
-    if (cv.width !== GAME_W) cv.width = GAME_W;
-    if (cv.height !== GAME_H) cv.height = GAME_H;
+    const dpr = Number(globalThis.devicePixelRatio || 1);
+    const backing = calculateGameCanvasBackingSize(width, height, dpr, GAME_W, GAME_H);
+    if (cv.width !== backing.width) cv.width = backing.width;
+    if (cv.height !== backing.height) cv.height = backing.height;
+    // All game coordinates remain in the fixed logical 960x540 world.
+    // Only the backing bitmap is enlarged, so canvas text receives real pixels
+    // while imageSmoothingEnabled=false continues to preserve crisp pixel art.
+    if (state.ctx?.setTransform) state.ctx.setTransform(backing.scaleX, 0, 0, backing.scaleY, 0, 0);
+    if (state.ctx) {
+      state.ctx.imageSmoothingEnabled = false;
+      try { state.ctx.textRendering = 'optimizeLegibility'; } catch { /* optional Canvas API */ }
+      try { state.ctx.fontKerning = 'normal'; } catch { /* optional Canvas API */ }
+    }
+    state.gameCanvasBacking = backing;
   }
 
   const renderer = createGameRenderer({ state, CELL, GAME_W, GAME_H, dragonBossSprite, fitGameCanvas, isBossType: combat.isBossType });

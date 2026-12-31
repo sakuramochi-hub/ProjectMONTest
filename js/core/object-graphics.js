@@ -1,3 +1,5 @@
+import { getObjectSpec } from './object-catalog.js';
+
 /** Shared object-art settings and layout helpers. Gameplay dimensions are never changed here. */
 export const OBJECT_GRAPHIC_FITS = Object.freeze(['native', 'contain', 'cover', 'tile']);
 
@@ -45,12 +47,14 @@ export function resolveObjectGraphic(projectSettings, type, instance = null) {
     ? instance.graphicFlipWithFacing : defaults?.flipWithFacing === true;
   const scale = Math.max(0.1, Math.min(8, Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1));
 
+  const anchor = instance?.graphicAnchor || getObjectSpec(type)?.graphicAnchor || null;
   return {
     ...(defaults || {}),
     assetId,
     fit,
     scale,
-    flipWithFacing
+    flipWithFacing,
+    ...(anchor ? { anchor } : {})
   };
 }
 
@@ -68,10 +72,14 @@ export function calculateObjectGraphicLayout(imageWidth, imageHeight, x, y, widt
   const scale = Math.max(0.1, Math.min(8, Number.isFinite(scaleValue) && scaleValue > 0 ? scaleValue : 1));
   const fit = normalizeObjectGraphicFit(config.fit);
 
+  const anchor = config.anchor === 'bottom-center' ? 'bottom-center' : 'center';
   if (fit === 'tile') {
+    const tileWidth = Math.max(1, iw * scale);
+    const tileHeight = Math.max(1, ih * scale);
     return {
-      fit, clip: true, viewportX: x, viewportY: y, viewportWidth: w, viewportHeight: h,
-      x, y, width: w, height: h, tileWidth: Math.max(1, iw * scale), tileHeight: Math.max(1, ih * scale)
+      fit, anchor, clip: true, viewportX: x, viewportY: y, viewportWidth: w, viewportHeight: h,
+      x, y, width: w, height: h, tileWidth, tileHeight,
+      tileOriginY: anchor === 'bottom-center' ? y + h - tileHeight : y
     };
   }
 
@@ -91,10 +99,11 @@ export function calculateObjectGraphicLayout(imageWidth, imageHeight, x, y, widt
 
   return {
     fit,
+    anchor,
     clip: fit === 'cover',
     viewportX: x, viewportY: y, viewportWidth: w, viewportHeight: h,
     x: x + (w - drawWidth) / 2,
-    y: y + (h - drawHeight) / 2,
+    y: anchor === 'bottom-center' ? y + h - drawHeight : y + (h - drawHeight) / 2,
     width: drawWidth,
     height: drawHeight
   };
@@ -121,7 +130,11 @@ export function drawImageInObjectRect(ctx, image, x, y, width, height, config = 
   }
 
   if (layout.fit === 'tile') {
-    for (let ty = y; ty < y + layout.viewportHeight; ty += layout.tileHeight) {
+    const firstY = layout.tileOriginY ?? y;
+    const minY = y - layout.tileHeight;
+    const maxY = y + layout.viewportHeight;
+    const stepY = layout.anchor === 'bottom-center' ? -layout.tileHeight : layout.tileHeight;
+    for (let ty = firstY; stepY < 0 ? ty > minY : ty < maxY; ty += stepY) {
       for (let tx = x; tx < x + layout.viewportWidth; tx += layout.tileWidth) {
         ctx.drawImage(image, tx, ty, layout.tileWidth, layout.tileHeight);
       }

@@ -1,7 +1,7 @@
 {
   "format": "action-editor-project-settings",
   "version": 1,
-  "gameTitle": "新しいゲーム",
+  "gameTitle": "ぴょいっとモンスター",
   "assets": [
     {
       "id": "builtin-hero-traveler",
@@ -262,6 +262,16 @@
       "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAs0lEQVQ4jWNgGGjAiEtCRELvPzL/zYtLWNWy4NL4+looirioFsN/bAahcEQk9P6/vhbK8PH4Pqyu4rd0YhDVWo1iCCOxmnEZwoQsSUgzNjVMyLYTC15fC4WHFdwFxNiOTS0THnVEAbgB9w+8IloTslqUWLgzV5goA1SS32KPBWJcga4GIyHtjv3LwMDAwKDoIIZVo+tiZuwJCdkQBgYGBphBMOC6mJmBgYFAUsZmEAzgykwAoE5WRpb6Fg0AAAAASUVORK5CYII=",
       "width": 16,
       "height": 16
+    },
+    {
+      "id": "asset-c0006167-c692-408c-bbb5-715957f81c21",
+      "name": "Door 12.png",
+      "type": "image",
+      "category": "object",
+      "mime": "image/png",
+      "dataUrl": "data:image/png;base64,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",
+      "width": 66,
+      "height": 96
     }
   ],
   "sprites": {
@@ -683,10 +693,10 @@
       "fit": "contain",
       "scale": 1
     },
-    "platform": {
-      "assetId": "asset-d1c2f450-af02-4308-89e4-e4341807b4a0",
+    "goal": {
+      "assetId": "asset-c0006167-c692-408c-bbb5-715957f81c21",
       "fit": "native",
-      "scale": 0.2
+      "scale": 2
     }
   },
   "actorAbilities": {

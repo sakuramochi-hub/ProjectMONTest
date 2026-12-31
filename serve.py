@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ActionEditor R8.6 server: UTF-8 response headers, fixed port, cache disabled."""
+"""ActionEditor R8.7 server: UTF-8 response headers, fixed port, cache disabled."""
 from __future__ import annotations
 import argparse
 import functools
@@ -30,7 +30,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run ActionEditor R8.6")
+    parser = argparse.ArgumentParser(description="Run ActionEditor R8.7")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
@@ -46,12 +46,12 @@ def main() -> None:
         )
     selected_port = args.port
     host = "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host
-    url = f"http://{host}:{selected_port}/?build=ActionEditor-R8.6"
+    url = f"http://{host}:{selected_port}/?build=ActionEditor-R8.7"
     print("=" * 62, flush=True)
-    print("ActionEditor R8.6 - UTF-8 edition", flush=True)
+    print("ActionEditor R8.7 - UTF-8 edition", flush=True)
     print(f"Project folder: {ascii(ROOT)}", flush=True)
     print(f"Editor URL: {url}", flush=True)
-    print("Use the browser tab opened by this window (R8.6).", flush=True)
+    print("Use the browser tab opened by this window (R8.7).", flush=True)
     print("Keep this window open while using the editor.", flush=True)
     print("Press Ctrl+C only when you want to exit.", flush=True)
     print("=" * 62, flush=True)

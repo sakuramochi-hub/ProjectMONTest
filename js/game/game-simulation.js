@@ -348,17 +348,17 @@ function updateGame() {
                             e.hp = 0;
                             e.dying = true;
                             e.deathTimer = 0;
-                            gameSay('ティアマット撃破！');
+                            gameSay('ボス撃破！');
                         }
                         else
-                            gameSay('破壊光弾がティアマットに命中！');
+                            gameSay('破壊光弾がボスに命中！');
                         shot.life = 0;
                         break;
                     }
                     continue;
                 }
                 else if (e.type === 'armorBoss') {
-                    gameSay('アーマーに火の玉は効かない！');
+                    gameSay('ボスに火の玉は効かない！');
                 }
                 else if (isBossType(e.type)) {
                     if (!e.dying) {
@@ -367,10 +367,10 @@ function updateGame() {
                             e.hp = 0;
                             e.dying = true;
                             e.deathTimer = 0;
-                            gameSay((e.type === 'dragonBoss' ? 'ティアマット' : '機械要塞') + '撃破！');
+                            gameSay('ボス撃破！');
                         }
                         else
-                            gameSay((e.type === 'dragonBoss' ? 'ティアマット' : '機械要塞') + 'に命中！ 残り HP ' + e.hp + ' / ' + e.maxHp);
+                            gameSay('ボスに命中！ 残り HP ' + e.hp + ' / ' + e.maxHp);
                     }
                 }
                 else if (e.type === 'bigDrone') {
@@ -477,7 +477,7 @@ function updateGame() {
                             const a = Math.PI * 2 * i / 22, v = 2 + Math.random() * 3, life = 30 + Math.random() * 18;
                             state.gameBlastEffects.push({ kind: 'spark', x: e.x + e.w / 2, y: e.y + e.h / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, maxLife: life, r: 3 + Math.random() * 5, color: ['#8cecff', '#d9fbff', '#65cde8'][i % 3] });
                         }
-                        gameSay('ティアマットが氷竜に変化した！');
+                        gameSay('ボスの形態が変化した！');
                     }
                     if (e.phaseTransition > 0) {
                         e.phaseTransition--;

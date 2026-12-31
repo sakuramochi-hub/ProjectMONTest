@@ -9,6 +9,10 @@ export function createGameCombat(dependencies) {
 
 function gameSay(t) { state.gameMessage = t; state.gameHintTimer = 150; }
 
+function getGameplayActorName(type) {
+    return ['boss', 'armorBoss', 'dragonBoss'].includes(type) ? 'ボス' : typeName(type);
+}
+
 function actorAbility(actor) {
     return getActorAbility(state.gameActorAbilities, actor?.form || 'human');
 }
@@ -131,7 +135,7 @@ function possessGame() {
         playSound('possess');
         state.gameFireTimer = 0;
         const possessedAbility = getActorAbility(state.gameActorAbilities, target.type);
-        gameSay(`${typeName(target.type)}に憑依！${possessedAbility.description || '能力を使用できる'}`);
+        gameSay(`${getGameplayActorName(target.type)}に憑依！${possessedAbility.description || '能力を使用できる'}`);
     }
     else
         gameSay('近くに憑依できる敵がいない');
@@ -216,7 +220,7 @@ function resolvePlayerEnemyContacts(previousX, previousY) {
                 if (canStomp) {
                     e.alive = false;
                     p.vy = Number(stomp.bounceVelocity) || -9;
-                    gameSay(typeName(e.type) + 'を踏みつけて撃破！');
+                    gameSay(getGameplayActorName(e.type) + 'を踏みつけて撃破！');
                 }
                 else
                     p.vy = Number(stomp.blockedBounceVelocity) || -8;
@@ -232,7 +236,7 @@ function resolvePlayerEnemyContacts(previousX, previousY) {
             if (canStomp) {
                 e.alive = false;
                 p.vy = Number(stomp.bounceVelocity) || -9;
-                gameSay(typeName(e.type) + 'を踏みつけて撃破！');
+                gameSay(getGameplayActorName(e.type) + 'を踏みつけて撃破！');
             }
             else {
                 p.vy = Number(stomp.blockedBounceVelocity) || -8;
@@ -304,16 +308,16 @@ function armorStomp(e, p, stompTop = e.y) { const stomp = actorAbility(p).stomp 
     if (e.armorInvuln <= 0) damageGamePlayer();
     return;
 } if (e.armorInvuln > 0) {
-    gameSay('アーマーは無敵中！');
+    gameSay('ボスは無敵中！');
     return;
 } e.hp = Math.max(0, e.hp - Math.max(1, Math.floor(Number(stomp.armoredDamage) || 1))); e.armorInvuln = 180; if (e.hp === 0) {
     e.dying = true;
     e.deathTimer = 0;
     e.armorInvuln = 0;
-    gameSay('アーマー撃破！');
+    gameSay('ボス撃破！');
 }
 else
-    gameSay('アーマーに踏みつけ命中！ HP ' + e.hp + ' / 5'); }
+    gameSay('ボスに踏みつけ命中！ HP ' + e.hp + ' / 5'); }
 
 function damageGamePlayer() { const p = state.gamePlayer; if (!p || p.invuln > 0 || p.hp <= 0)
     return false; p.hp = Math.max(0, p.hp - 1); p.invuln = 60; playSound('damage'); gameSay('ダメージ！ HP ' + p.hp + ' / ' + p.maxHp); return true; }
