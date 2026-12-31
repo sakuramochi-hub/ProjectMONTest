@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ActionEditor R7 server: unique port range, cache disabled."""
+"""ActionEditor R8.5 server: UTF-8 response headers, fixed port, cache disabled."""
 from __future__ import annotations
 import argparse
 import functools
@@ -11,6 +11,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
+    def guess_type(self, path: str) -> str:
+        content_type = super().guess_type(path)
+        textual_types = {
+            "application/json",
+            "application/javascript",
+            "image/svg+xml",
+        }
+        if content_type.startswith("text/") or content_type in textual_types:
+            if "charset=" not in content_type.lower():
+                return f"{content_type}; charset=utf-8"
+        return content_type
+
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         self.send_header("Pragma", "no-cache")
@@ -18,7 +30,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run ActionEditor R7")
+    parser = argparse.ArgumentParser(description="Run ActionEditor R8.5")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
@@ -28,27 +40,27 @@ def main() -> None:
         server = ThreadingHTTPServer((args.host, args.port), handler)
     except OSError as error:
         raise SystemExit(
-            f"ポート {args.port} を使用できません: {error}\n"
-            "前のActionEditorが起動中なら、その黒い画面で Ctrl+C を押して終了してから、もう一度起動してください。\n"
-            "別ポートで起動するとブラウザー保存データが分離され、編集内容が見えなくなります。"
+            f"Port {args.port} is unavailable: {ascii(error)}\n"
+            "Stop the previous ActionEditor server with Ctrl+C, then launch this version again.\n"
+            "The port is intentionally fixed so browser-saved projects remain available."
         )
     selected_port = args.port
     host = "127.0.0.1" if args.host in ("0.0.0.0", "") else args.host
-    url = f"http://{host}:{selected_port}/?build=ActionEditor-R7"
+    url = f"http://{host}:{selected_port}/?build=ActionEditor-R8.5"
     print("=" * 62, flush=True)
-    print("ActionEditor R7 - ステージ管理・連続プレイ", flush=True)
-    print(f"起動フォルダー: {ROOT}", flush=True)
-    print(f"今回開くURL: {url}", flush=True)
-    print("Use the browser tab opened by this window (R7).", flush=True)
-    print("この黒い画面はエディタ使用中は閉じないでください。", flush=True)
-    print("終了するときだけ Ctrl+C を押してください。", flush=True)
+    print("ActionEditor R8.5 - UTF-8 edition", flush=True)
+    print(f"Project folder: {ascii(ROOT)}", flush=True)
+    print(f"Editor URL: {url}", flush=True)
+    print("Use the browser tab opened by this window (R8.5).", flush=True)
+    print("Keep this window open while using the editor.", flush=True)
+    print("Press Ctrl+C only when you want to exit.", flush=True)
     print("=" * 62, flush=True)
     if not args.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url, new=2)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nActionEditor R7 を終了しました。", flush=True)
+        print("\nActionEditor server stopped.", flush=True)
     finally:
         server.server_close()
 

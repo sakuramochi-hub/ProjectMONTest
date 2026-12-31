@@ -3737,7 +3737,9 @@
       "assetId": "asset-36d3e1ba-561a-42d6-9e6f-d8b77d3fb634",
       "fit": "cover",
       "scrollX": 0.18,
-      "scrollY": 0
+      "scrollY": 0,
+      "mode": "overlay",
+      "color": "#08111f"
     },
     "audio": {
       "bgmAssetId": "asset-6a2668bf-f5cb-4f95-bd70-9015ff1885c6",

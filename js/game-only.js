@@ -10,7 +10,7 @@ const GAME_H = 540;
 const GAME_FALL_ZONE_Y = 12 * CELL;
 
 const state = {
-  stage: null, ctx: null, test: false, keys: {},
+  stage: null, ctx: null, test: false, gameRunning: false, keys: {},
   gameWorldW: 3000, gamePlatforms: [], gameBlocks: [], gameTiles: [], gameEnemies: [],
   gamePickups: [], gameNurses: [], gameDecorations: [], gamePlayer: null,
   gamePossessed: null, gameGoal: null, gameBossDoors: [], gameBossBounds: null,
@@ -30,7 +30,7 @@ const runtime = createGameRuntime({
   draw: () => {}, msg, refreshEditorView: () => {}, dragonBossSprite
 });
 
-dragonBossSprite.onload = () => { if (state.test) runtime.drawGame(); };
+dragonBossSprite.onload = () => { if (state.gameRunning) runtime.drawGame(); };
 dragonBossSprite.onerror = () => console.warn('Dragon boss artwork could not be loaded.');
 
 async function startGame() {
@@ -56,7 +56,7 @@ async function startGame() {
     state.gameStageTitle = state.stage.name;
     document.title = `${state.gameStageTitle} - ゲーム`;
     $('gameTitle').textContent = state.gameStageTitle;
-    runtime.beginTest();
+    runtime.beginGame();
   } catch (error) {
     msg(`起動できませんでした：${error.message}`);
     console.error('Game startup failed:', error);
@@ -64,7 +64,7 @@ async function startGame() {
 }
 
 function resize() {
-  if (state.test) {
+  if (state.gameRunning) {
     runtime.fitGameCanvas();
     runtime.drawGame();
   }
@@ -75,6 +75,4 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
 const touchMedia = window.matchMedia?.('(any-pointer: coarse)');
 if (navigator.maxTouchPoints > 0 || ('ontouchstart' in window) || touchMedia?.matches) document.body.classList.add('touch-device');
 window.addEventListener('pointerdown', event => { if (event.pointerType === 'touch') document.body.classList.add('touch-device'); }, { passive: true });
-$('testBtn').textContent = '▶ 最初から';
-$('testBtn').onclick = () => runtime.beginTest();
 startGame();

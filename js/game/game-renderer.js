@@ -3,6 +3,7 @@ import { getActorAbility } from '../core/actor-abilities.js';
 import { getObjectSpec } from '../core/object-catalog.js';
 import { createSpritePaletteCanvas, getSpritePalette, getSpritePaletteCacheKey } from '../core/sprite-palette.js';
 import { createGameArt } from './game-art.js';
+import { resolveObjectGraphic, drawImageInObjectRect } from '../core/object-graphics.js';
 
 /** Canvas rendering for the current game frame and HUD. */
 export function createGameRenderer(dependencies) {
@@ -14,6 +15,14 @@ export function createGameRenderer(dependencies) {
 
   function getAssetImage(id) {
     return id ? state.gameAssetImages?.[id] : null;
+  }
+
+  function drawConfiguredObjectGraphic(type, object, x, y, width, height, facing = 1) {
+    const config = resolveObjectGraphic({ objectGraphics: state.gameObjectGraphics || {} }, type, object);
+    if (!config?.assetId) return false;
+    const image = getAssetImage(config.assetId);
+    if (!image?.complete || !image.naturalWidth) return false;
+    return drawImageInObjectRect(state.ctx, image, x, y, width, height, config, facing);
   }
 
   function getSpriteImage(assetId, paletteId) {
@@ -112,6 +121,7 @@ export function createGameRenderer(dependencies) {
   }
 
   function drawCustomSprite(actor, x, y, w, h, facing = 1, vx = 0, vy = 0, onGround = false, actorState = null) {
+    if (drawConfiguredObjectGraphic(actor, actorState, x, y, w, h, facing)) return true;
     const previousAnimation = actorState?.spriteAnimationActor === actor
       ? actorState.spriteAnimationState
       : null;
@@ -153,25 +163,30 @@ export function createGameRenderer(dependencies) {
   }
 
 function drawGame() {
-    if (!state.test || !state.gamePlayer)
+    if (!(state.test || state.gameRunning) || !state.gamePlayer)
         return;
     fitGameCanvas();
     state.ctx.clearRect(0, 0, GAME_W, GAME_H);
     state.ctx.imageSmoothingEnabled = false;
-    // These world, scenery, object and character renderers mirror the game source.
-    let g = state.ctx.createLinearGradient(0, 0, 0, GAME_H);
-    g.addColorStop(0, '#76b8df');
-    g.addColorStop(.7, '#c2dfe9');
-    g.addColorStop(1, '#f0d2b2');
-    state.ctx.fillStyle = g;
-    state.ctx.fillRect(0, 0, GAME_W, GAME_H);
-    state.ctx.fillStyle = 'rgba(255,255,255,.24)';
-    state.ctx.fillRect(120, 112, 96, 5);
-    state.ctx.fillRect(148, 104, 74, 5);
-    state.ctx.fillRect(690, 205, 104, 5);
-    state.ctx.fillRect(720, 197, 70, 5);
-    drawCityLayer(482, 190, .12, 11, ['#70899d', '#788fa1', '#687f94', '#8296a6']);
+    // The base scenery can be replaced entirely by a user-authored background.
     const backgroundConfig = state.gameSettings?.background || {};
+    if (backgroundConfig.mode === 'replace') {
+        state.ctx.fillStyle = backgroundConfig.color || '#08111f';
+        state.ctx.fillRect(0, 0, GAME_W, GAME_H);
+    } else {
+        let g = state.ctx.createLinearGradient(0, 0, 0, GAME_H);
+        g.addColorStop(0, '#76b8df');
+        g.addColorStop(.7, '#c2dfe9');
+        g.addColorStop(1, '#f0d2b2');
+        state.ctx.fillStyle = g;
+        state.ctx.fillRect(0, 0, GAME_W, GAME_H);
+        state.ctx.fillStyle = 'rgba(255,255,255,.24)';
+        state.ctx.fillRect(120, 112, 96, 5);
+        state.ctx.fillRect(148, 104, 74, 5);
+        state.ctx.fillRect(690, 205, 104, 5);
+        state.ctx.fillRect(720, 197, 70, 5);
+        drawCityLayer(482, 190, .12, 11, ['#70899d', '#788fa1', '#687f94', '#8296a6']);
+    }
     const backgroundImage = getAssetImage(backgroundConfig.assetId);
     if (backgroundImage?.complete && backgroundImage.naturalWidth) {
         const parallaxX = Math.max(0, Number(backgroundConfig.scrollX ?? .18));
@@ -197,6 +212,7 @@ function drawGame() {
     for (const door of state.gameBossDoors)
         if (door.active) {
             const x = door.x - state.gameCamera, y = door.y, w = door.w, h = door.h;
+            if (drawConfiguredObjectGraphic('bossDoor', door, x, y, w, h)) continue;
             state.ctx.save();
             state.ctx.shadowColor = '#62deed';
             state.ctx.shadowBlur = 18;
@@ -226,6 +242,7 @@ function drawGame() {
     // Do not draw a decorative pillar on the room's left movement boundary.
     // It looked like a solid obstruction immediately after portal entry.
     for (const a of state.gamePlatforms) {
+        if (drawConfiguredObjectGraphic('platform', a, a[0] - state.gameCamera, a[1], a[2], a[3])) continue;
         gameRect(a[0], a[1], a[2], a[3], '#78553d');
         gameRect(a[0], a[1], a[2], 9, '#57a65b');
         for (let x = a[0] + 12; x < a[0] + a[2]; x += 38)
@@ -235,6 +252,7 @@ function drawGame() {
     for (const item of state.gamePickups)
         if (item.alive) {
             const sx = item.x - state.gameCamera, sy = item.y;
+            if (drawConfiguredObjectGraphic('star', item, sx, sy, item.w || 28, item.h || 28)) continue;
             state.ctx.save();
             state.ctx.shadowColor = '#ffe36a';
             state.ctx.shadowBlur = 13;
@@ -254,6 +272,7 @@ function drawGame() {
         }
     for (const n of state.gameNurses) {
         const x = n.x - state.gameCamera, y = n.y;
+        if (drawConfiguredObjectGraphic('nurse', n, x, y, n.w || 38, n.h || 38)) continue;
         state.ctx.save();
         state.ctx.shadowColor = n.used ? '#a98c9c' : '#ff9bc9';
         state.ctx.shadowBlur = n.used ? 2 : 9;
@@ -295,11 +314,13 @@ function drawGame() {
         state.ctx.restore();
     }
     for (const b of state.gameBlocks)
-        if (!b.broken)
+        if (!b.broken && !drawConfiguredObjectGraphic(b.type, b, b.x - state.gameCamera, b.y, b.w, b.h))
             drawLegacyBlockVisual(state.ctx, b.x - state.gameCamera, b.y, b.w, b.h, b.type);
-    gameRect(state.gameGoal.x, state.gameGoal.y, state.gameGoal.w, state.gameGoal.h, '#66506e');
-    gameRect(state.gameGoal.x + 9, state.gameGoal.y + 12, state.gameGoal.w - 18, state.gameGoal.h - 12, '#f5d77b');
-    gameRect(state.gameGoal.x + 20, state.gameGoal.y + 26, 15, state.gameGoal.h - 26, '#a97b45');
+    if (!drawConfiguredObjectGraphic('goal', state.gameGoal, state.gameGoal.x - state.gameCamera, state.gameGoal.y, state.gameGoal.w, state.gameGoal.h)) {
+        gameRect(state.gameGoal.x, state.gameGoal.y, state.gameGoal.w, state.gameGoal.h, '#66506e');
+        gameRect(state.gameGoal.x + 9, state.gameGoal.y + 12, state.gameGoal.w - 18, state.gameGoal.h - 12, '#f5d77b');
+        gameRect(state.gameGoal.x + 20, state.gameGoal.y + 26, 15, state.gameGoal.h - 26, '#a97b45');
+    }
     for (const d of state.gameDecorations)
         drawArmorBoss(d.x - state.gameCamera, d.y, d.w, d.h);
     for (const e of state.gameEnemies)
@@ -616,6 +637,26 @@ function drawGame() {
                 state.ctx.arc(x + 14, y + 22, 1.8, 0, Math.PI * 2);
                 state.ctx.arc(x + 24, y + 22, 1.8, 0, Math.PI * 2);
                 state.ctx.fill();
+            }
+            // HUD is gameplay information, not part of the character artwork.
+            // Keep it visible even when a custom image replaces built-in drawing.
+            if (customEnemySprite && !e.dying && ['armorBoss', 'dragonBoss', 'boss', 'bigDrone'].includes(e.type)) {
+                const maxHp = Math.max(1, Number(e.maxHp) || (e.type === 'boss' ? 40 : e.type === 'bigDrone' ? 3 : 5));
+                const barWidth = Math.max(24, e.w - (e.type === 'boss' ? 36 : 24));
+                const barX = x + (e.w - barWidth) / 2;
+                const barY = y - (e.type === 'bigDrone' ? 13 : 20);
+                state.ctx.fillStyle = '#1b2b39';
+                state.ctx.fillRect(barX, barY, barWidth, 7);
+                state.ctx.fillStyle = e.type === 'dragonBoss' && e.hp <= 6 ? '#65d9ed' : '#ef5960';
+                state.ctx.fillRect(barX, barY, barWidth * Math.max(0, Math.min(1, e.hp / maxHp)), 7);
+                state.ctx.fillStyle = '#fff';
+                state.ctx.font = 'bold 12px sans-serif';
+                state.ctx.textAlign = 'center';
+                const label = e.type === 'armorBoss' ? `アーマー ${e.hp} / ${maxHp}`
+                    : e.type === 'dragonBoss' ? `ティアマット ${e.hp} / ${maxHp}`
+                    : e.type === 'bigDrone' ? `${e.hp}/${maxHp}` : `HP ${e.hp} / ${maxHp}`;
+                state.ctx.fillText(label, x + e.w / 2, barY - 4);
+                state.ctx.textAlign = 'left';
             }
             state.ctx.shadowBlur = 0;
             state.ctx.shadowColor = 'transparent';

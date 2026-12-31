@@ -59,7 +59,11 @@ function createRuntimeEnemy(object, cell, worldWidth, spriteConfigs = {}) {
   return {
     x,
     y,
+    id: object.id,
     type: object.type,
+    graphicAssetId: object.graphicAssetId || null,
+    graphicFit: object.graphicFit || null,
+    graphicScale: object.graphicScale ?? null, graphicFlipWithFacing: object.graphicFlipWithFacing ?? null,
     spritePaletteId: typeof object.spritePaletteId === 'string' ? object.spritePaletteId : null,
     playerCollision,
     w,
@@ -102,24 +106,28 @@ export function buildRuntimeStage(stage, cell = 40, projectSettings = null) {
   // needs its own playable space beyond the inner portal.
   let worldWidth = Math.max(1200, Math.min(6000, stage.width * cell));
   const platforms = byKind('platform')
-    .map(object => [object.x * cell, object.y * cell, object.w * cell, object.h * cell]);
+    .map(object => Object.assign([object.x * cell, object.y * cell, object.w * cell, object.h * cell], { id: object.id, graphicAssetId: object.graphicAssetId || null, graphicFit: object.graphicFit || null, graphicScale: object.graphicScale ?? null, graphicFlipWithFacing: object.graphicFlipWithFacing ?? null }));
   const blocks = byKind('block')
     .map(object => ({
       x: object.x * cell,
       y: object.y * cell,
       w: object.w * cell,
       h: object.h * cell,
+      id: object.id,
       type: object.type,
+      graphicAssetId: object.graphicAssetId || null,
+      graphicFit: object.graphicFit || null,
+      graphicScale: object.graphicScale ?? null, graphicFlipWithFacing: object.graphicFlipWithFacing ?? null,
       interactionTags: [...new Set(Array.isArray(object.interactionTags) ? object.interactionTags : (getObjectSpec(object.type)?.defaultInteractionTags || []))],
       broken: false
     }));
   const pickups = byKind('pickup')
-    .map(object => ({ x: object.x * cell + 5, y: object.y * cell + 5, w: 28, h: 28, alive: true }));
+    .map(object => ({ id: object.id, type: object.type, graphicAssetId: object.graphicAssetId || null, graphicFit: object.graphicFit || null, graphicScale: object.graphicScale ?? null, graphicFlipWithFacing: object.graphicFlipWithFacing ?? null, x: object.x * cell + 5, y: object.y * cell + 5, w: 28, h: 28, alive: true }));
   const nurses = byKind('nurse')
-    .map(object => ({ x: object.x * cell + 3, y: object.y * cell + 2, w: 38, h: 38, alive: true, used: false, phase: 0 }));
+    .map(object => ({ id: object.id, type: object.type, graphicAssetId: object.graphicAssetId || null, graphicFit: object.graphicFit || null, graphicScale: object.graphicScale ?? null, graphicFlipWithFacing: object.graphicFlipWithFacing ?? null, x: object.x * cell + 3, y: object.y * cell + 2, w: 38, h: 38, alive: true, used: false, phase: 0 }));
   const bossDoors = byKind('bossDoor')
-    .map(object => ({ id: object.id, x: object.x * cell, y: object.y * cell, w: 2 * cell, h: 3 * cell, active: true }));
-  const gameGoal = { x: goal.x * cell, y: goal.y * cell, w: goal.w * cell, h: goal.h * cell };
+    .map(object => ({ id: object.id, type: object.type, graphicAssetId: object.graphicAssetId || null, graphicFit: object.graphicFit || null, graphicScale: object.graphicScale ?? null, graphicFlipWithFacing: object.graphicFlipWithFacing ?? null, x: object.x * cell, y: object.y * cell, w: 2 * cell, h: 3 * cell, active: true }));
+  const gameGoal = { id: goal.id, type: goal.type, graphicAssetId: goal.graphicAssetId || null, graphicFit: goal.graphicFit || null, graphicScale: goal.graphicScale ?? null, x: goal.x * cell, y: goal.y * cell, w: goal.w * cell, h: goal.h * cell };
 
   // Boss rooms are authored entirely by the level designer. Do not infer hidden
   // movement bounds from legacy bossWall columns: the visible room geometry is
@@ -185,6 +193,7 @@ export function buildRuntimeStage(stage, cell = 40, projectSettings = null) {
     tiles,
     assets: [...(projectSettings?.assets || []), ...(stage.assets || [])].filter((asset, index, all) => all.findIndex(item => item.id === asset.id) === index),
     sprites,
+    objectGraphics: projectSettings?.objectGraphics || {},
     spritePalettes: Array.isArray(projectSettings?.spritePalettes) ? projectSettings.spritePalettes : [],
     actorAbilities: normalizeActorAbilities(projectSettings?.actorAbilities || stage.actorAbilities || {}),
     settings: stage.settings || {}

@@ -3738,7 +3738,9 @@
         "assetId": "asset-36d3e1ba-561a-42d6-9e6f-d8b77d3fb634",
         "fit": "cover",
         "scrollX": 0.18,
-        "scrollY": 0
+        "scrollY": 0,
+        "mode": "overlay",
+        "color": "#08111f"
       },
       "audio": {
         "bgmAssetId": "asset-6a2668bf-f5cb-4f95-bd70-9015ff1885c6",
@@ -5693,7 +5695,9 @@
         "assetId": "asset-6d38a434-9513-4c0a-a2f0-52ad87f6a02b",
         "fit": "cover",
         "scrollX": 0.18,
-        "scrollY": 0
+        "scrollY": 0,
+        "mode": "overlay",
+        "color": "#08111f"
       },
       "audio": {
         "bgmAssetId": "asset-6a2668bf-f5cb-4f95-bd70-9015ff1885c6",
@@ -9574,7 +9578,9 @@
         "assetId": "asset-c93fb50e-e16c-4a26-96eb-53a7d2ec75d0",
         "fit": "stretch",
         "scrollX": 0.18,
-        "scrollY": 0
+        "scrollY": 0,
+        "mode": "overlay",
+        "color": "#08111f"
       },
       "audio": {
         "bgmAssetId": "asset-7f3be1e2-adf4-4ff5-886b-75175cacbbf5",
@@ -12025,7 +12031,9 @@
         "assetId": "asset-6444cc5d-d2f5-46b0-b534-4461ee869819",
         "fit": "cover",
         "scrollX": 0.18,
-        "scrollY": 0
+        "scrollY": 0,
+        "mode": "overlay",
+        "color": "#08111f"
       },
       "audio": {
         "bgmAssetId": "asset-9af070e8-1ae6-458a-98dc-d02b2e3025bc",
@@ -15496,7 +15504,9 @@
         "assetId": "asset-619b9a21-da57-44b8-a1a6-504369312151",
         "fit": "cover",
         "scrollX": 0.18,
-        "scrollY": 0
+        "scrollY": 0,
+        "mode": "overlay",
+        "color": "#08111f"
       },
       "audio": {
         "bgmAssetId": "asset-7f3be1e2-adf4-4ff5-886b-75175cacbbf5",

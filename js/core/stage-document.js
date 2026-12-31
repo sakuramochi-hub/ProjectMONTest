@@ -1,5 +1,6 @@
 import { getObjectDimensions, isKnownObjectType } from './object-catalog.js';
 import { normalizeActorAbilities } from './actor-abilities.js';
+import { normalizeObjectGraphicFit } from './object-graphics.js';
 
 export const STAGE_FORMAT = 'possession-runner-level';
 export const STAGE_VERSION = 1;
@@ -14,7 +15,7 @@ const DEFAULT_STAGE_METADATA = {
   },
   tilemap: { tilesetId: null, tileWidth: 40, tileHeight: 40, tileProperties: {}, layers: [{ id: 'ground', name: '地形', depth: 'ground', visible: true, cells: [] }] },
   settings: {
-    background: { assetId: null, fit: 'cover', scrollX: 0.18, scrollY: 0 },
+    background: { assetId: null, fit: 'cover', scrollX: 0.18, scrollY: 0, mode: 'overlay', color: '#08111f' },
     audio: { bgmAssetId: null, bgmByContext: { opening: null, bossRoom: null, clear: null, ending: null }, bgmVolume: 0.65, seVolume: 0.8, masterVolume: 0.8, events: {} },
     scenes: { opening: [], clear: [], ending: [] }
   }
@@ -185,7 +186,17 @@ export function createStageDocument(raw) {
         : {}),
       ...(typeof source.spritePaletteId === 'string' && source.spritePaletteId.trim()
         ? { spritePaletteId: source.spritePaletteId.trim().slice(0, 100) }
-        : {})
+        : {}),
+      ...(typeof source.graphicAssetId === 'string' && source.graphicAssetId.trim()
+        ? { graphicAssetId: source.graphicAssetId.trim().slice(0, 100) }
+        : {}),
+      ...(typeof source.graphicFit === 'string' && ['stretch', 'native', 'contain', 'cover', 'tile'].includes(source.graphicFit)
+        ? { graphicFit: normalizeObjectGraphicFit(source.graphicFit) }
+        : {}),
+      ...(Number.isFinite(Number(source.graphicScale)) && Number(source.graphicScale) > 0
+        ? { graphicScale: Math.max(0.1, Math.min(8, Number(source.graphicScale))) }
+        : {}),
+      ...(typeof source.graphicFlipWithFacing === 'boolean' ? { graphicFlipWithFacing: source.graphicFlipWithFacing } : {})
     };
     const dimensions = getObjectDimensions(provisional);
     provisional.w = dimensions.w;

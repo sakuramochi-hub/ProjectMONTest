@@ -15,6 +15,7 @@ export function createGameRuntime(dependencies) {
   let gameFrameRequest = null;
   let editorStageBeforeTest = null;
   let campaignIndexBeforeTest = 0;
+  const isGameActive = () => Boolean(state.test || state.gameRunning);
 
   const audio = createGameAudio(state);
   const physics = createGamePhysics({ state, CELL, GAME_H });
@@ -68,6 +69,7 @@ export function createGameRuntime(dependencies) {
     state.gameSpritePalettes = built.spritePalettes || [];
     state.gamePaletteImages = {}; // Palette canvases are regenerated from the current project settings on each play session.
     state.gameActorAbilities = built.actorAbilities || state.projectSettings?.actorAbilities || {};
+    state.gameObjectGraphics = built.objectGraphics || state.projectSettings?.objectGraphics || {};
     state.gameSettings = built.settings || state.stage.settings || {};
     state.gameAssetImages = state.gameAssetImages || {};
     for (const asset of state.gameAssets) {
@@ -75,13 +77,13 @@ export function createGameRuntime(dependencies) {
       const image = new Image();
       image.src = asset.dataUrl;
       state.gameAssetImages[asset.id] = image;
-      image.onload = () => { if (state.test) drawGame(); };
+      image.onload = () => { if (isGameActive()) drawGame(); };
     }
     audio.setStage(state.stage, state.projectSettings);
     state.refreshAudioSettings = () => {
       // Project-studio controls remain available in the editor. They must not
       // restart game BGM unless a test-play session is currently active.
-      if (!state.test) return;
+      if (!isGameActive()) return;
       audio.refreshStageSettings(state.stage, state.projectSettings);
       audio.refreshVolumes();
     };
@@ -156,32 +158,47 @@ export function createGameRuntime(dependencies) {
   const drawGame = renderer.drawGame;
   const { possessGame, activateActorAbility } = combat;
 
-  function beginTest() {
-    editorStageBeforeTest = cloneStageDocument(state.stage);
-    campaignIndexBeforeTest = state.campaignIndex;
+  function startSession(testMode) {
+    if (testMode) {
+      editorStageBeforeTest = cloneStageDocument(state.stage);
+      campaignIndexBeforeTest = state.campaignIndex;
+    } else {
+      editorStageBeforeTest = null;
+      state.test = false;
+      state.gameRunning = true;
+    }
     try {
       initGameFromEditor();
     } catch (error) {
+      state.test = false;
+      state.gameRunning = false;
       audio.dispose();
       editorStageBeforeTest = null;
       msg(error.message);
-      return;
+      return false;
     }
-    state.test = true;
-    wrap.classList.add('test-mode');
-    document.body.classList.remove('settings-open', 'inspector-open');
+    state.test = testMode;
+    state.gameRunning = !testMode;
+    wrap.classList.toggle('test-mode', testMode);
+    wrap.classList.toggle('game-running', !testMode);
+    if (testMode) document.body.classList.remove('settings-open', 'inspector-open');
     try { state.ctx = cv.getContext('2d'); } catch (error) { state.ctx = null; }
     if (!state.ctx) {
       state.test = false;
+      state.gameRunning = false;
       audio.dispose();
       editorStageBeforeTest = null;
-      wrap.classList.remove('test-mode');
-      msg('この環境ではテストプレイ用Canvasを利用できません。ステージ編集は引き続き利用できます。');
-      return;
+      wrap.classList.remove('test-mode', 'game-running');
+      msg(testMode
+        ? 'この環境ではテストプレイ用Canvasを利用できません。ステージ編集は引き続き利用できます。'
+        : 'この環境ではゲーム画面を利用できません。');
+      return false;
     }
-    $('testBtn').classList.add('hidden');
-    $('stopTestBtn').classList.remove('hidden');
-    $('touchControls').classList.remove('hidden');
+    $('testBtn')?.classList.add('hidden');
+    // The stop control belongs to the editor's test harness, never to a shipped game.
+    if (testMode) $('stopTestBtn')?.classList.remove('hidden');
+    else $('stopTestBtn')?.classList.add('hidden');
+    $('touchControls')?.classList.remove('hidden');
     state.gameAccumulator = 0;
     state.gamePreviousTimestamp = null;
     state.gameShots = [];
@@ -189,15 +206,53 @@ export function createGameRuntime(dependencies) {
     audio.unlock();
     cv.setAttribute('tabindex', '0');
     cv.focus({ preventScroll: true });
-    msg('テスト中：矢印キー / Space / E');
+    msg(testMode ? 'テストプレイ中：矢印キー / Space / E' : '← → 移動　Space ジャンプ／能力　E 憑依');
     fitGameCanvas();
     drawGame();
     if (gameFrameRequest !== null) cancelAnimationFrame(gameFrameRequest);
     gameFrameRequest = requestAnimationFrame(testLoop);
+    return true;
+  }
+
+  function beginTest() {
+    if (state.test) return;
+    startSession(true);
+  }
+
+  function beginGame() {
+    if (state.gameRunning) return;
+    startSession(false);
+  }
+
+  function restartCampaign() {
+    if (!state.campaignStages?.length) return false;
+    state.campaignIndex = 0;
+    state.stage = state.campaignStages[0];
+    state.gameRunning = true;
+    state.test = false;
+    state.keys = {};
+    state.gameAccumulator = 0;
+    state.gamePreviousTimestamp = null;
+    try {
+      initGameFromEditor();
+    } catch (error) {
+      msg(`再スタートできませんでした：${error.message}`);
+      return false;
+    }
+    const restart = $('restartBtn');
+    restart?.classList.add('hidden');
+    $('gameTitle') && ($('gameTitle').textContent = state.stage.name || 'ゲーム');
+    document.title = `${state.stage.name || 'ゲーム'} - ゲーム`;
+    msg('← → 移動　Space ジャンプ／能力　E 憑依');
+    fitGameCanvas();
+    drawGame();
+    if (gameFrameRequest === null) gameFrameRequest = requestAnimationFrame(testLoop);
+    return true;
   }
 
   function endTest() {
     state.test = false;
+    state.gameRunning = false;
     if (gameFrameRequest !== null) {
       cancelAnimationFrame(gameFrameRequest);
       gameFrameRequest = null;
@@ -209,10 +264,10 @@ export function createGameRuntime(dependencies) {
     // Returning to the editor ends the entire gameplay audio session. Do not
     // leave a BGM fade, a crossfading track, or a delayed sound alive.
     audio.dispose();
-    wrap.classList.remove('test-mode');
-    $('testBtn').classList.remove('hidden');
-    $('stopTestBtn').classList.add('hidden');
-    $('touchControls').classList.add('hidden');
+    wrap.classList.remove('test-mode', 'game-running');
+    $('testBtn')?.classList.remove('hidden');
+    $('stopTestBtn')?.classList.add('hidden');
+    $('touchControls')?.classList.add('hidden');
     state.gameAccumulator = 0;
     state.gamePreviousTimestamp = null;
     if (editorStageBeforeTest) {
@@ -228,7 +283,7 @@ export function createGameRuntime(dependencies) {
   const INPUT_CODE_BY_KEY = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', Space: 'Space', e: 'KeyE', E: 'KeyE' };
 
   function testLoop(timestamp = performance.now()) {
-    if (!state.test) {
+    if (!isGameActive()) {
       state.gamePreviousTimestamp = null;
       state.gameAccumulator = 0;
       gameFrameRequest = null;
@@ -243,16 +298,18 @@ export function createGameRuntime(dependencies) {
       state.gameAccumulator -= GAME_STEP;
     }
     drawGame();
+    const restart = $('restartBtn');
+    if (restart) restart.classList.toggle('hidden', !state.gameCampaignComplete);
     gameFrameRequest = requestAnimationFrame(testLoop);
   }
 
 function setInputState(e, pressed) { const code = INPUT_CODE_BY_KEY[e.key] || e.code;
-  if (pressed && state.test) audio.unlock();
-  if (pressed && state.test && state.gameDialogue?.active && ['Space', 'Enter', 'ArrowRight'].includes(code)) { e.preventDefault(); advanceDialogue(); return; } if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code))
+  if (pressed && isGameActive()) audio.unlock();
+  if (pressed && isGameActive() && state.gameDialogue?.active && ['Space', 'Enter', 'ArrowRight'].includes(code)) { e.preventDefault(); advanceDialogue(); return; } if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code))
     e.preventDefault(); if (pressed) {
-    if (!state.keys[code] && state.test && code === 'KeyE')
+    if (!state.keys[code] && isGameActive() && code === 'KeyE')
         possessGame();
-    if (!state.keys[code] && state.test && code === 'Space' && state.gamePlayer) {
+    if (!state.keys[code] && isGameActive() && code === 'Space' && state.gamePlayer) {
         const action = getActorAbility(state.gameActorAbilities, state.gamePlayer.form).spaceAction;
         if (action === 'repel') activateActorAbility();
         else if (action === 'jump') state.gamePlayer.jumpBuffer = 8;
@@ -271,13 +328,14 @@ function pressTestKey(key) { audio.unlock(); if (state.gameDialogue?.active) { i
     else if (action === 'jump') state.gamePlayer.jumpBuffer = 8;
 } state.keys[key] = true; }
 
-  cv.addEventListener('pointerdown', () => { if (state.gameDialogue?.active) advanceDialogue(); });
-  $('testBtn').onclick = beginTest;
-  $('stopTestBtn').onclick = endTest;
+  cv.addEventListener('pointerdown', () => { if (isGameActive() && state.gameDialogue?.active) advanceDialogue(); });
+  if ($('testBtn')) $('testBtn').onclick = beginTest;
+  if ($('stopTestBtn')) $('stopTestBtn').onclick = endTest;
+  if ($('restartBtn')) $('restartBtn').onclick = restartCampaign;
   cv.addEventListener('contextlost', event => {
-    if (state.test) { event.preventDefault(); msg('描画を復旧しています…'); }
+    if (isGameActive()) { event.preventDefault(); msg('描画を復旧しています…'); }
   });
-  cv.addEventListener('contextrestored', () => { if (state.test) refreshEditorView(false); });
+  cv.addEventListener('contextrestored', () => { if (state.test) refreshEditorView(false); else if (state.gameRunning) drawGame(); });
   document.addEventListener('keydown', event => setInputState(event, true), { capture: true });
   document.addEventListener('keyup', event => setInputState(event, false), { capture: true });
   window.addEventListener('blur', () => { state.keys = {}; });
@@ -292,7 +350,7 @@ function pressTestKey(key) { audio.unlock(); if (state.gameDialogue?.active) { i
   });
 
   return {
-    initGameFromEditor, fitGameCanvas, beginTest, endTest,
+    initGameFromEditor, fitGameCanvas, beginTest, beginGame, endTest, restartCampaign,
     updateGame: simulation.updateGame, drawGame, testLoop,
     setInputState, pressTestKey
   };
