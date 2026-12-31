@@ -6,7 +6,7 @@ set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 set "PORT=8765"
 set "SERVER_EXIT=1"
-echo Starting ActionEditor R8.5...
+echo Starting ActionEditor R8.6...
 
 where py >nul 2>nul
 if not errorlevel 1 goto :try_py

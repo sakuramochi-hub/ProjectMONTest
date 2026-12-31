@@ -53,9 +53,8 @@ async function startGame() {
     // Campaign order is authoritative. Names may be duplicated, so startup always uses index 0.
     state.campaignIndex = 0;
     state.stage = state.campaignStages[0];
-    state.gameStageTitle = state.stage.name;
-    document.title = `${state.gameStageTitle} - ゲーム`;
-    $('gameTitle').textContent = state.gameStageTitle;
+    state.gameStageTitle = '';
+    document.title = String(state.projectSettings?.gameTitle || 'ゲーム').trim() || 'ゲーム';
     runtime.beginGame();
   } catch (error) {
     msg(`起動できませんでした：${error.message}`);

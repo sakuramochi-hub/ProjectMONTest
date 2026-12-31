@@ -1,5 +1,6 @@
 import { getObjectName as typeName, getObjectSpec } from '../core/object-catalog.js';
 import { getActorAbility, hasInteractionTag } from '../core/actor-abilities.js';
+import { isGameplayActive } from './game-state.js';
 
 /** Possession, contact damage and combat actions. */
 export function createGameCombat(dependencies) {
@@ -28,7 +29,7 @@ function isWispInsidePhaseSurface(p) { return isActorInsidePhaseSurface(p); }
 const isWispInsideStone = isWispInsidePhaseSurface;
 
 function possessGame() {
-    if (!state.test || !state.gamePlayer || state.gameWon)
+    if (!isGameplayActive(state) || !state.gamePlayer || state.gameWon)
         return;
     if (state.gamePossessed) {
         if (isWispInsideStone(state.gamePlayer)) {

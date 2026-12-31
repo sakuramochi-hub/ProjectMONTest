@@ -3,25 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08111f">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <title>ゲーム</title>
   <link rel="stylesheet" href="./game-only.css">
   <script type="module" src="./js/game-only.js"></script>
 </head>
 <body>
-  <main class="game-shell">
-    <header class="game-header">
-      <strong id="gameTitle">ゲーム</strong>
-      <div class="header-actions">
-        <button id="restartBtn" class="hidden" type="button">↻ 最初から遊ぶ</button>
-      </div>
-    </header>
-    <section id="canvasWrap" class="canvas-wrap" aria-label="ゲーム画面">
-      <canvas id="editor" width="960" height="540" aria-label="ゲーム"></canvas>
-    </section>
-    <footer><span id="noticeText">ゲームを読み込んでいます…</span><span class="key-guide">← → 移動　Space ジャンプ／能力　E 憑依</span></footer>
+  <main id="canvasWrap" class="canvas-wrap" aria-label="ゲーム画面">
+    <canvas id="editor" width="960" height="540" aria-label="ゲーム"></canvas>
   </main>
+  <button id="restartBtn" class="hidden" type="button">最初から遊ぶ</button>
+  <div id="noticeText" class="sr-only" aria-live="polite"></div>
   <div class="touch-controls hidden" id="touchControls" aria-label="ゲーム操作">
     <div class="move-pad">
       <div class="move-row"><button data-key="ArrowLeft" aria-label="左">◀</button><button data-key="ArrowRight" aria-label="右">▶</button></div>

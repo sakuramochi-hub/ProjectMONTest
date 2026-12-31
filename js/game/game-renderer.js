@@ -4,6 +4,7 @@ import { getObjectSpec } from '../core/object-catalog.js';
 import { createSpritePaletteCanvas, getSpritePalette, getSpritePaletteCacheKey } from '../core/sprite-palette.js';
 import { createGameArt } from './game-art.js';
 import { resolveObjectGraphic, drawImageInObjectRect } from '../core/object-graphics.js';
+import { isGameplayActive } from './game-state.js';
 
 /** Canvas rendering for the current game frame and HUD. */
 export function createGameRenderer(dependencies) {
@@ -163,7 +164,7 @@ export function createGameRenderer(dependencies) {
   }
 
 function drawGame() {
-    if (!(state.test || state.gameRunning) || !state.gamePlayer)
+    if (!isGameplayActive(state) || !state.gamePlayer)
         return;
     fitGameCanvas();
     state.ctx.clearRect(0, 0, GAME_W, GAME_H);
@@ -961,26 +962,25 @@ function drawGame() {
     }
     state.ctx.globalAlpha = 1;
     drawTileLayer((state.gameTiles || []).filter(tile => tile.depth === 'foreground'));
-    state.ctx.fillStyle = '#19324b';
-    state.ctx.font = 'bold 16px sans-serif';
-    state.ctx.fillText(state.gameStageTitle, 22, 32);
+    // The stage name is editor metadata, not a mandatory title banner in the game.
+    // Keep only gameplay HUD information inside the canvas.
     state.ctx.fillStyle = '#19324b';
     state.ctx.font = '13px sans-serif';
     const hudAbility = getActorAbility(state.gameActorAbilities, state.gamePlayer.form);
-    state.ctx.fillText(hudAbility.description ? `${state.gamePlayer.form}：${hudAbility.description}` : '憑依の力で突破しよう', 22, 53);
+    state.ctx.fillText(hudAbility.description ? `${state.gamePlayer.form}：${hudAbility.description}` : '憑依の力で突破しよう', 22, 32);
     state.ctx.fillStyle = '#19324b';
-    state.ctx.fillRect(22, 68, 180, 7);
+    state.ctx.fillRect(22, 46, 180, 7);
     state.ctx.fillStyle = '#f5c85c';
-    state.ctx.fillRect(22, 68, 180 * Math.min(1, p.x / state.gameGoal.x), 7);
+    state.ctx.fillRect(22, 46, 180 * Math.min(1, p.x / state.gameGoal.x), 7);
     state.ctx.fillStyle = '#19324b';
     state.ctx.font = 'bold 17px sans-serif';
-    state.ctx.fillText('HP', 218, 76);
+    state.ctx.fillText('HP', 218, 55);
     for (let i = 0; i < p.maxHp; i++) {
         state.ctx.fillStyle = i < p.hp ? '#ef5360' : 'rgba(25,50,75,.3)';
         state.ctx.beginPath();
-        state.ctx.arc(255 + i * 23, 70, 7, 0, Math.PI * 2);
+        state.ctx.arc(255 + i * 23, 49, 7, 0, Math.PI * 2);
         state.ctx.fill();
-        state.ctx.fillRect(251 + i * 23, 70, 8, 7);
+        state.ctx.fillRect(251 + i * 23, 49, 8, 7);
     }
     if (state.gameInBossRoom) {
         state.ctx.fillStyle = 'rgba(19,35,58,.62)';

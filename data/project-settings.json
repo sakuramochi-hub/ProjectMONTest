@@ -1,6 +1,7 @@
 {
   "format": "action-editor-project-settings",
   "version": 1,
+  "gameTitle": "新しいゲーム",
   "assets": [
     {
       "id": "builtin-hero-traveler",

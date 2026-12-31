@@ -186,7 +186,10 @@ export function buildRuntimeStage(stage, cell = 40, projectSettings = null) {
     pickups,
     nurses,
     enemies,
-    start: { x: start.x * cell + 5, y: Math.max(0, start.y * cell - 46) },
+    start: {
+      x: Math.max(0, Math.min(worldWidth - 30, start.x * cell + (start.w * cell - 30) / 2)),
+      y: Math.max(0, (start.y + start.h) * cell - 46)
+    },
     goal: gameGoal,
     bossDoors,
     bossBounds,

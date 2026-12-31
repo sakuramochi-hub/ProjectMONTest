@@ -7,15 +7,16 @@ import { createGameSimulation } from './game-simulation.js';
 import { createGameRenderer } from './game-renderer.js';
 import { createGameAudio } from './game-audio.js';
 import { getActorAbility } from '../core/actor-abilities.js';
+import { calculateGameViewportSize, isGameplayActive } from './game-state.js';
 
-/** Test-play lifecycle, canvas sizing, animation scheduling and input wiring. */
+/** Gameplay lifecycle, canvas sizing, animation scheduling and input wiring. */
 export function createGameRuntime(dependencies) {
   const { state, $, cv, wrap, CELL, GAME_W, GAME_H, GAME_FALL_ZONE_Y, draw, msg, refreshEditorView, dragonBossSprite, restoreEditorStage = (stage, index) => { state.stage = stage; state.campaignIndex = index; } } = dependencies;
   let fittedGameSize = '';
   let gameFrameRequest = null;
   let editorStageBeforeTest = null;
   let campaignIndexBeforeTest = 0;
-  const isGameActive = () => Boolean(state.test || state.gameRunning);
+  const isGameActive = () => isGameplayActive(state);
 
   const audio = createGameAudio(state);
   const physics = createGamePhysics({ state, CELL, GAME_H });
@@ -62,7 +63,6 @@ export function createGameRuntime(dependencies) {
   function initGameFromEditor() {
     const built = buildRuntimeStage(state.stage, CELL, state.projectSettings);
     state.gameWorldW = built.worldWidth;
-    state.gameStageTitle = built.stageTitle;
     state.gameTiles = built.tiles || [];
     state.gameAssets = built.assets || state.stage.assets || [];
     state.gameSprites = built.sprites || state.stage.sprites || {};
@@ -82,7 +82,7 @@ export function createGameRuntime(dependencies) {
     audio.setStage(state.stage, state.projectSettings);
     state.refreshAudioSettings = () => {
       // Project-studio controls remain available in the editor. They must not
-      // restart game BGM unless a test-play session is currently active.
+      // restart game BGM unless a gameplay session is currently active.
       if (!isGameActive()) return;
       audio.refreshStageSettings(state.stage, state.projectSettings);
       audio.refreshVolumes();
@@ -119,6 +119,17 @@ export function createGameRuntime(dependencies) {
     showDialogue('opening');
 
     const spawnSolids = physics.gameSolids();
+    const playerSpawnOverlap = spawnSolids.some(surface => physics.gameOverlap(state.gamePlayer, surface));
+    if (playerSpawnOverlap) {
+      const clearSpawn = physics.findFreePosition(state.gamePlayer, spawnSolids, CELL * 4);
+      state.gamePlayer.x = clearSpawn.x;
+      state.gamePlayer.y = clearSpawn.y;
+      if (spawnSolids.some(surface => physics.gameOverlap(state.gamePlayer, surface))) {
+        throw new Error('スタート地点に地形が重なっています。スタートマーカーと足場の配置を確認してください。');
+      }
+    }
+    state.gamePlayer.onGround = physics.isActorSupported(state.gamePlayer, spawnSolids);
+    if (state.gamePlayer.onGround) state.gamePlayer.vy = 0;
     for (const enemy of state.gameEnemies) {
       if (!['boss', 'armorBoss', 'dragonBoss'].includes(enemy.type)) {
         const clear = physics.findFreePosition(enemy, spawnSolids, 128);
@@ -139,9 +150,9 @@ export function createGameRuntime(dependencies) {
   function fitGameCanvas() {
     const availableWidth = Math.max(1, wrap.clientWidth);
     const availableHeight = Math.max(1, wrap.clientHeight);
-    const scale = Math.min(availableWidth / GAME_W, availableHeight / GAME_H);
-    const width = Math.max(1, GAME_W * scale);
-    const height = Math.max(1, GAME_H * scale);
+    const fitted = calculateGameViewportSize(availableWidth, availableHeight, GAME_W, GAME_H);
+    const width = Math.max(1, fitted.width);
+    const height = Math.max(1, fitted.height);
     const size = width.toFixed(2) + 'x' + height.toFixed(2);
     if (size !== fittedGameSize) {
       cv.style.width = width + 'px';
@@ -210,7 +221,7 @@ export function createGameRuntime(dependencies) {
     fitGameCanvas();
     drawGame();
     if (gameFrameRequest !== null) cancelAnimationFrame(gameFrameRequest);
-    gameFrameRequest = requestAnimationFrame(testLoop);
+    gameFrameRequest = requestAnimationFrame(gameLoop);
     return true;
   }
 
@@ -241,12 +252,11 @@ export function createGameRuntime(dependencies) {
     }
     const restart = $('restartBtn');
     restart?.classList.add('hidden');
-    $('gameTitle') && ($('gameTitle').textContent = state.stage.name || 'ゲーム');
-    document.title = `${state.stage.name || 'ゲーム'} - ゲーム`;
+    document.title = String(state.projectSettings?.gameTitle || 'ゲーム').trim() || 'ゲーム';
     msg('← → 移動　Space ジャンプ／能力　E 憑依');
     fitGameCanvas();
     drawGame();
-    if (gameFrameRequest === null) gameFrameRequest = requestAnimationFrame(testLoop);
+    if (gameFrameRequest === null) gameFrameRequest = requestAnimationFrame(gameLoop);
     return true;
   }
 
@@ -282,7 +292,7 @@ export function createGameRuntime(dependencies) {
   const GAME_MAX_ELAPSED = 100;
   const INPUT_CODE_BY_KEY = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', Space: 'Space', e: 'KeyE', E: 'KeyE' };
 
-  function testLoop(timestamp = performance.now()) {
+  function gameLoop(timestamp = performance.now()) {
     if (!isGameActive()) {
       state.gamePreviousTimestamp = null;
       state.gameAccumulator = 0;
@@ -300,7 +310,7 @@ export function createGameRuntime(dependencies) {
     drawGame();
     const restart = $('restartBtn');
     if (restart) restart.classList.toggle('hidden', !state.gameCampaignComplete);
-    gameFrameRequest = requestAnimationFrame(testLoop);
+    gameFrameRequest = requestAnimationFrame(gameLoop);
   }
 
 function setInputState(e, pressed) { const code = INPUT_CODE_BY_KEY[e.key] || e.code;
@@ -351,7 +361,7 @@ function pressTestKey(key) { audio.unlock(); if (state.gameDialogue?.active) { i
 
   return {
     initGameFromEditor, fitGameCanvas, beginTest, beginGame, endTest, restartCampaign,
-    updateGame: simulation.updateGame, drawGame, testLoop,
+    updateGame: simulation.updateGame, drawGame, gameLoop,
     setInputState, pressTestKey
   };
 }

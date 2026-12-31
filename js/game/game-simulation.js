@@ -1,5 +1,6 @@
 import { getActorAbility, hasInteractionTag } from '../core/actor-abilities.js';
 import { getObjectSpec } from '../core/object-catalog.js';
+import { isGameplayActive } from './game-state.js';
 
 /** Main fixed-step game loop. Combat and possession rules are injected from game-combat.js. */
 const PLAYER_ACCELERATION = 0.75;
@@ -61,7 +62,7 @@ function gameIsWispInsidePhaseSurface(player) {
 }
 
 function updateGame() {
-    if (!state.test || !state.gamePlayer) return;
+    if (!isGameplayActive(state) || !state.gamePlayer) return;
     if (state.gameDialogue?.active) return;
     if (state.gameWon) {
         if (state.gameNextStageTimer > 0 && --state.gameNextStageTimer === 0) advanceCampaignStage?.();
